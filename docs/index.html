@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쇼츠 폰 업로드</title>
+<meta name="claude:search" content="이슈 한 컷 쇼츠를 아이폰에서 인스타 릴스와 네이버 클립에 올리는 도우미입니다. 영상을 보고 두 앱 중 하나를 누르면 영상을 넘기고 문구를 복사하며, 올린 편은 체크로 남습니다. 검은 바탕에 라임색 버튼입니다.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="쇼츠 업로드"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#0c0c0c,#f4f4f4);--mut:light-dark(#555,#b0b0b0);--card:light-dark(#efefec,#202020);--line:light-dark(#cfcfca,#3a3a3a);--lime:#c6ff00;--ring:light-dark(#5b7d00,#c6ff00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header,.stage{background:#0c0c0c;color:#fff}
+.slate{height:10px;background:repeating-linear-gradient(135deg,var(--lime) 0 14px,#0c0c0c 14px 28px)}
+.in{max-width:520px;margin:0 auto;padding:12px 16px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:20px;font-weight:900}
+#sum{margin:0;color:#ccc;font-size:14px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row button{flex:1;min-height:46px;border:0;border-radius:10px;background:#2a2a2a;color:#eee;font-weight:700;font-size:16px}
+.row button[aria-pressed=true]{background:#fff;color:#0c0c0c}
+.stage .in{padding-top:4px;padding-bottom:16px;text-align:center}
+video{display:block;height:min(46vh,430px);aspect-ratio:9/16;margin:0 auto 10px;border-radius:12px;background:#222}
+h2{margin:0;font-size:21px;line-height:1.25;font-weight:900}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:60px;padding:8px 10px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:900 17px/1.25 "Noto Sans KR",system-ui,sans-serif;text-align:center;text-decoration:none}
+.pick .go{min-height:72px;font-size:19px;background:var(--lime);color:#0c0c0c}
+.pick .go.done{background:var(--card);color:var(--mut)}
+.pick .go.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ring)}
+.go:disabled{opacity:.65}
+.next{background:var(--lime);color:#0c0c0c}
+#panel{display:grid;gap:10px;margin-top:18px}
+#say{margin:0;font-weight:700}
+.hint{margin:0;color:var(--mut);font-size:15px}
+.mini{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-weight:700;font-size:15px}
+details{margin-top:18px;border-top:1px solid var(--line)}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary::after{content:"펼치기";margin-left:auto;color:var(--mut);font-weight:400;font-size:14px}
+details[open] summary::after{content:"접기"}
+.t{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;margin:0 0 8px;font-size:15px;user-select:text;-webkit-user-select:text}
+#txtin h3{margin:12px 0 6px;font-size:15px}
+:is(button,a,summary):focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+</style></head><body>
+<header><div class="slate"></div><div class="in"><div class="hd"><h1>쇼츠 폰 업로드</h1><p id="sum" role="status">불러오는 중</p></div>
+<div class="row" id="days" hidden></div><div class="row" id="eps"></div></div></header>
+<div class="stage" id="stage" hidden><div class="in"><video id="vid" controls playsinline preload="metadata"></video><h2 id="nm"></h2></div></div>
+<main class="in" id="job" hidden>
+ <div class="pick" id="pick"></div>
+ <div id="panel" aria-live="polite"></div>
+ <details><summary>AI가 채워 둔 문구 보기</summary><div id="txtin"></div></details>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), REPO='leehangyeul/issue-ht-videos';
+const WEB=location.hostname.endsWith('.github.io');   // 웹앱판: 아이폰 공유 창을 쓸 수 있음. claude.ai 판은 공유 창이 막혀 저장으로 대신함
+const APP={ig:{n:'인스타',f:'인스타 릴스',u:WEB?'instagram://app':'https://www.instagram.com/issue_ht/'},nc:{n:'네이버 클립',f:'네이버 클립',u:'https://clip.naver.com/@issue_hg'}};
+const KEY='issue-phone-upload-v1';
+let days=[],day=0,it=null,p=null,msg='',base='',db=null,busy=false,st={done:{},saved:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.done)st={done:o.done,saved:o.saved||{}}}catch(_){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}};
+const el=(t,a={},...k)=>{const e=Object.assign(document.createElement(t),a);e.append(...k);return e};
+const isDone=(i,q)=>!!st.done[i.id+'-'+q], left=i=>['ig','nc'].filter(q=>!isDone(i,q)).length;
+
+async function copy(t){
+ try{await navigator.clipboard.writeText(t);return true}catch(_){}
+ const a=el('textarea',{value:t,readOnly:true});a.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';document.body.append(a);a.select();a.setSelectionRange(0,t.length);
+ let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok;
+}
+const blobs={},ready={};
+const load=i=>blobs[i.id]??=(async()=>{const r=await fetch(base+i.v);if(!r.ok)throw new Error(r.status);
+ return ready[i.id]=new File([await r.blob()],i.id+'.mp4',{type:'video/mp4'})})().catch(e=>{delete blobs[i.id];throw e});
+const canShare=f=>{try{return WEB&&!!f&&!!navigator.canShare&&navigator.canShare({files:[f]})}catch(_){return false}};
+
+async function choose(q,again){
+ p=q;msg='';const i=it,f=ready[i.id],first=q==='ig'?i.ig:i.nct;
+ if(canShare(f)){                       // 한 번 누르면: 문구 복사 + 공유 창
+  copy(first);const s=navigator.share({files:[f]});
+  msg=q==='ig'?'문구를 복사했어요. 인스타에서 문구 칸을 길게 눌러 붙여 넣으세요.':'제목을 복사했어요. ‘비디오 저장’을 누른 뒤 클립을 여세요.';draw();
+  try{await s}catch(e){if(e.name!=='AbortError'){msg='공유 창이 열리지 않았어요. 다시 눌러 주세요.';draw()}}
+  return;
+ }
+ if(st.saved[i.id]&&!again){msg='영상은 이미 저장했어요. 바로 열면 돼요.';draw();return}
+ busy=true;msg='영상을 받는 중이에요.';draw();
+ try{const v=await load(i),d=await window.claude?.use?.('downloads');
+  if(d)await d.save({filename:i.file,data:v});
+  else{const u=URL.createObjectURL(v),a=el('a',{href:u,download:i.file});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+  st.saved[i.id]=1;keep();msg='영상을 저장했어요. 이제 아래 버튼으로 앱을 여세요.';
+ }catch(_){msg='영상을 저장하지 못했어요. 위 버튼을 다시 눌러 주세요.'}
+ busy=false;draw();
+}
+async function setDone(i,q,v){
+ const k=i.id+'-'+q;if(v)st.done[k]=Date.now();else delete st.done[k];keep();
+ if(db)try{const r=db.doc('done/'+k);v?await r.set({at:st.done[k]}):await r.delete()}catch(_){}
+}
+const show=i=>{it=i;p=null;msg='';draw()};
+function openBtn(label,text,cls){
+ const a=el('a',{className:'go '+(cls||''),href:APP[p].u},label);if(!APP[p].u.startsWith('instagram:')){a.target='_blank';a.rel='noopener'}
+ a.addEventListener('click',async()=>{const ok=await copy(text);msg=ok?'복사했어요. 앱에서 칸을 길게 눌러 붙여 넣으세요.':'복사가 막혔어요. 맨 아래 문구를 길게 눌러 복사해 주세요.';$('say')&&($('say').textContent=msg)});
+ return a;
+}
+function draw(){
+ const D=days[day],n=D.items.reduce((s,i)=>s+2-left(i),0),all=D.items.length*2;
+ $('sum').textContent=`${D.label} · ${n===all?'모두 올렸어요':`${all}개 중 ${n}개 올림`}`;
+ const chip=(label,on,fn,aria)=>{const b=el('button',{onclick:fn},label);b.setAttribute('aria-pressed',on);if(aria)b.setAttribute('aria-label',aria);return b};
+ $('days').hidden=days.length<2;
+ $('days').replaceChildren(...days.map((d,i)=>chip(d.label,i===day,()=>{day=i;show(d.items.find(left)||d.items[0])})));
+ $('eps').replaceChildren(...D.items.map(i=>chip((left(i)?'':'✓ ')+i.n+'편',i===it,()=>show(i),`${i.n}편 ${i.name}${left(i)?'':' 다 올림'}`)));
+ $('stage').hidden=$('job').hidden=false;
+ if($('vid').dataset.id!==it.id){$('vid').dataset.id=it.id;$('vid').src=base+it.v+'#t=0.5'}
+ $('nm').textContent=it.name;
+ const wait=WEB&&!ready[it.id];
+ $('pick').replaceChildren(...['ig','nc'].map(q=>{const d=isDone(it,q),b=el('button',{className:'go'+(d?' done':'')+(p===q?' sel':''),disabled:busy||wait},(d?'✓ ':'')+APP[q].n+(d?' 올림':WEB?'에 올리기':''));b.onclick=()=>choose(q);return b}));
+ const P=[];
+ if(wait)P.push(el('p',{className:'hint'},'영상을 준비하고 있어요.'));
+ else if(!p)P.push(el('p',{className:'hint'},left(it)?WEB?'누르면 문구가 복사되고 공유 창이 떠요. 거기서 앱을 고르세요.':'올릴 곳을 누르면 영상이 저장되고, 문구를 복사하는 버튼이 나와요.':'이 편은 두 곳 모두 올렸어요.'));
+ if(p){
+  P.push(el('p',{id:'say'},msg));
+  if(!busy){
+   if(p==='ig')P.push(openBtn('문구 복사하고 인스타 열기',it.ig,canShare(ready[it.id])?'':'next'));
+   else P.push(openBtn('제목 복사하고 클립 열기',it.nct,'next'),openBtn('설명 복사하고 클립 열기',it.ncd));
+   P.push(el('p',{className:'hint'},p==='ig'?'게시 전에 ‘AI 라벨 추가’를 켜 주세요. 해설이 AI 목소리예요.':'올리기 전에 ‘AI 활용’ 설정을 켜 주세요. 해설이 AI 목소리예요.'));
+   const d=isDone(it,p);
+   P.push(el('button',{className:'go',onclick:()=>{const i=it,q=p;setDone(i,q,!d);if(d){draw();return}
+     const o=left(i)?i:days[day].items.find(left)||i;show(o);scrollTo({top:0,behavior:'smooth'})}},d?'올림 표시 지우기':'올렸어요'));
+   if(!WEB)P.push(el('button',{className:'mini',onclick:()=>choose(p,true)},'영상 다시 저장'));
+   if(!WEB)P.push(el('p',{className:'hint'},'사진 앱에 영상이 안 보이면 ‘파일’ 앱의 다운로드에서 영상을 열고 공유, 비디오 저장을 누르세요.'));
+  }}
+ $('panel').replaceChildren(...P);
+ $('txtin').replaceChildren(...[['인스타 문구',it.ig],['네이버 제목',it.nct],['네이버 설명',it.ncd]].flatMap(([l,t])=>{const b=el('button',{className:'mini'},'복사');b.setAttribute('aria-label',l+' 복사');b.onclick=async()=>{b.textContent=await copy(t)?'복사했어요':'길게 눌러 복사해 주세요';setTimeout(()=>b.textContent='복사',1500)};return[el('h3',{},l),el('div',{className:'t'},t),b]}));
+ const i=it;if(!ready[i.id])load(i).then(()=>{if(WEB&&it===i)draw()}).catch(()=>{if(WEB&&it===i)$('panel').replaceChildren(el('p',{id:'say'},'영상을 불러오지 못했어요. 새로 고침해 주세요.'))});
+}
+async function data(){
+ if(!WEB)return (await fetch('data.json')).json();
+ // 여러 브랜치의 phone/data.json 가운데 updated 가 가장 최근인 것을 쓴다
+ const bs=await (await fetch(`https://api.github.com/repos/${REPO}/branches?per_page=100`)).json();
+ const got=(await Promise.all(bs.map(async b=>{const u=`https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/phone/`;try{const r=await fetch(u+'data.json');return r.ok?{u,d:await r.json()}:null}catch(_){return null}}))).filter(Boolean).sort((a,b)=>b.d.updated.localeCompare(a.d.updated));
+ base=got[0].u;return got[0].d;
+}
+(async()=>{
+ try{days=(await data()).days;show(days[0].items.find(left)||days[0].items[0])}
+ catch(_){$('sum').textContent='불러오지 못했어요. 새로 고침해 주세요.';return}
+ try{const d=await window.claude?.use?.('db');if(!d)return;
+  const s=await d.collection('done').get();db=d;if(s.metadata?.fromCache)return;
+  st.done={};for(const x of s.docs)st.done[x.id]=x.data().at;keep();
+  if(!p&&!left(it))it=days[day].items.find(left)||it;draw();
+ }catch(_){}
+})();
+}
+</script></body></html>
