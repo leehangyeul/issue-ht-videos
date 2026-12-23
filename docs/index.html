@@ -54,7 +54,8 @@ details[open] summary::after{content:"접기"}
 {
 const $=i=>document.getElementById(i), REPO='leehangyeul/issue-ht-videos';
 const WEB=location.hostname.endsWith('.github.io');   // 웹앱판: 아이폰 공유 창을 쓸 수 있음. claude.ai 판은 공유 창이 막혀 저장으로 대신함
-const APP={ig:{n:'인스타',f:'인스타 릴스',u:WEB?'instagram://camera':'https://www.instagram.com/issue_ht/'},nc:{n:'네이버 클립',f:'네이버 클립',u:WEB?'naversearchapp://inappbrowser?url='+encodeURIComponent('https://clip.naver.com/@issue_hg')+'&target=new&version=6':'https://clip.naver.com/@issue_hg'}};
+const STORE='https://apps.apple.com/kr/app/id925205585';   // 클립 크리에이터(옛 네이버TV 앱, com.nhncorp.nmp → 스킴 naverplayer)
+const APP={ig:{n:'인스타',f:'인스타 릴스',u:WEB?'instagram://camera':'https://www.instagram.com/issue_ht/'},nc:{n:'네이버 클립',f:'네이버 클립',u:WEB?'naverplayer://':STORE}};
 const KEY='issue-phone-upload-v1';
 let days=[],day=0,it=null,p=null,msg='',base='',db=null,busy=false,st={done:{},saved:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.done)st={done:o.done,saved:o.saved||{}}}catch(_){}
@@ -76,7 +77,7 @@ async function choose(q,again){
  p=q;msg='';const i=it,f=ready[i.id],first=q==='ig'?i.ig:i.nct;
  if(canShare(f)){                       // 한 번 누르면: 문구 복사 + 공유 창
   copy(first);const s=navigator.share({files:[f]});
-  msg=q==='ig'?'문구를 복사했어요. 인스타에서 문구 칸을 길게 눌러 붙여 넣으세요.':'제목을 복사했어요. 네이버에서 제목 칸을 길게 눌러 붙여 넣으세요.';draw();
+  msg=q==='ig'?'문구를 복사했어요. 인스타에서 문구 칸을 길게 눌러 붙여 넣으세요.':'제목을 복사했어요. 클립 크리에이터에서 제목 칸을 길게 눌러 붙여 넣으세요.';draw();
   try{await s;                           // '비디오 저장'을 골라 이 화면에 그대로 있으면 앱을 바로 연다
    setTimeout(()=>{if(document.visibilityState==='visible'&&it===i&&p===q)location.href=APP[q].u},900)}catch(e){if(e.name!=='AbortError'){msg='공유 창이 열리지 않았어요. 다시 눌러 주세요.';draw()}}
   return;
@@ -115,12 +116,13 @@ function draw(){
  $('pick').replaceChildren(...['ig','nc'].map(q=>{const d=isDone(it,q),b=el('button',{className:'go'+(d?' done':'')+(p===q?' sel':''),disabled:busy||wait},(d?'✓ ':'')+APP[q].n+(d?' 올림':' 업로드'));b.onclick=()=>choose(q);return b}));
  const P=[];
  if(wait)P.push(el('p',{className:'hint'},'영상을 준비하고 있어요.'));
- else if(!p)P.push(el('p',{className:'hint'},left(it)?WEB?'누르면 문구가 복사되고 공유 창이 떠요. ‘비디오 저장’을 고르면 앱이 바로 열려요.':'누르면 영상이 저장되고 문구가 복사돼요. 그다음 앱을 열면 돼요.':'이 편은 두 곳 모두 올렸어요.'));
+ else if(!p)P.push(el('p',{className:'hint'},left(it)?WEB?'누르면 문구가 복사되고 공유 창이 떠요. ‘비디오 저장’을 고르면 인스타나 클립 크리에이터가 바로 열려요.':'누르면 영상이 저장되고 문구가 복사돼요. 그다음 앱을 열면 돼요.':'이 편은 두 곳 모두 올렸어요.'));
  if(p){
   P.push(el('p',{id:'say'},msg));
   if(!busy){
    if(p==='ig')P.push(openBtn('인스타 열기',it.ig,'next'));
-   else P.push(openBtn('네이버 클립 열기',it.nct,'next'),openBtn('설명 복사하고 클립 열기',it.ncd));
+   else P.push(openBtn('클립 크리에이터 열기',it.nct,'next'),openBtn('설명 복사하고 다시 열기',it.ncd),
+     el('p',{className:'hint'},...(WEB?['앱이 안 열리면 ',el('a',{href:STORE,target:'_blank',rel:'noopener',style:'color:inherit'},'앱스토어에서 열기'),'를 누르세요.']:['앱스토어 화면이 뜨면 ‘열기’를 누르세요.'])));
    P.push(el('p',{className:'hint'},p==='ig'?'게시 전에 ‘AI 라벨 추가’를 켜 주세요. 해설이 AI 목소리예요.':'올리기 전에 ‘AI 활용’ 설정을 켜 주세요. 해설이 AI 목소리예요.'));
    const d=isDone(it,p);
    P.push(el('button',{className:'go',onclick:()=>{const i=it,q=p;setDone(i,q,!d);if(d){draw();return}
