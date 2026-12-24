@@ -1,0 +1,34 @@
+# 매일 오전 9시(한국)에 올린 영상의 조회수를 모아 autoupload/stats.json에 저장해요.
+name: stats
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r autoupload/requirements.txt
+      - name: 조회수 모으기
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: python autoupload/stats.py
+      - name: 저장
+        run: |
+          git config user.name "upload-bot"
+          git config user.email "upload-bot@users.noreply.github.com"
+          git add autoupload/stats.json
+          git commit -m "조회수 갱신" || exit 0
+          git pull --rebase && git push

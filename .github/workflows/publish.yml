@@ -1,0 +1,89 @@
+# 채팅에서 "올리자" 하면 Claude가 이 작업을 실행해요. GitHub 서버에서 돌아서 PC는 꺼져 있어도 돼요.
+# 비밀번호는 쓰지 않아요. 각 플랫폼의 공식 연결 허락(토큰)을 GitHub Secrets에 gyeul님이 직접 넣어요.
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_ref:
+        description: "영상이 있는 브랜치 (예: upload/1223-1)"
+        required: true
+      video_path:
+        description: "저장소 안 영상 경로 (예: phone/v/1223-1.mp4)"
+        required: true
+      platforms:
+        description: "올릴 곳, 쉼표로 (youtube,instagram)"
+        required: true
+        default: "youtube"
+      yt_channel:
+        description: "유튜브 채널 키 (Secrets 이름 YT_REFRESH_TOKEN_<키>)"
+        default: "ISSUEHT"
+      ig_account:
+        description: "인스타 계정 키 (Secrets 이름 IG_TOKEN_<키>)"
+        default: "HOLDEM"
+      title:
+        description: "유튜브 제목"
+        required: true
+      description:
+        description: "유튜브 설명 / 인스타 캡션"
+        default: ""
+      privacy:
+        description: "public, unlisted, private (시험은 private)"
+        default: "private"
+      upload_id:
+        description: "기록용 이름 (예: 1223-1)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 시스템 코드 받기
+        uses: actions/checkout@v4
+        with:
+          path: system
+      - name: 영상 받기
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.video_ref }}
+          path: media
+          sparse-checkout: ${{ inputs.video_path }}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r system/autoupload/requirements.txt
+      - name: 올리기
+        env:
+          VIDEO_FILE: media/${{ inputs.video_path }}
+          VIDEO_PUBLIC_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.video_ref }}/${{ inputs.video_path }}
+          PLATFORMS: ${{ inputs.platforms }}
+          TITLE: ${{ inputs.title }}
+          DESCRIPTION: ${{ inputs.description }}
+          PRIVACY: ${{ inputs.privacy }}
+          UPLOAD_ID: ${{ inputs.upload_id }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', inputs.yt_channel)] }}
+          IG_TOKEN: ${{ secrets[format('IG_TOKEN_{0}', inputs.ig_account)] }}
+          YT_CHANNEL_KEY: ${{ inputs.yt_channel }}
+          IG_ACCOUNT_KEY: ${{ inputs.ig_account }}
+        run: python system/autoupload/publish.py
+      - name: 결과 기록
+        env:
+          UPLOAD_ID: ${{ inputs.upload_id }}
+        run: |
+          cd system
+          git config user.name "upload-bot"
+          git config user.email "upload-bot@users.noreply.github.com"
+          git add autoupload/uploads.jsonl
+          git commit -m "업로드 기록: $UPLOAD_ID" || exit 0
+          git pull --rebase && git push
