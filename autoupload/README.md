@@ -10,6 +10,16 @@
 틱톡은 Buffer, 네이버는 휴대폰 업로드 페이지(직접 탭)
 ```
 
+## 어느 계정으로 가는지: accounts.json
+
+프로젝트마다 유튜브·인스타·틱톡 계정을 `accounts.json`에 적어 둬요.
+- 적혀 있지 않은 프로젝트나 플랫폼은 **멈춰요**.
+- 올리기 전에 토큰이 정말 그 채널·계정 것인지 확인하고, 다르면 **멈춰요**.
+- "올리자" 전에 Claude가 `보낼 곳: 이슈한컷 → 유튜브 이슈한컷 · 인스타 issue_ht · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
+- `dry_run=true`로 돌리면 계정 확인만 하고 올리지 않아요.
+
+토큰 이름은 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `IG_TOKEN_HOLDEM`처럼.
+
 ## 비밀번호는 쓰지 않아요
 
 플랫폼마다 한 번 "허락"을 하면 나오는 토큰을 **GitHub Secrets**에 gyeul님이 직접 넣어요.
@@ -35,7 +45,7 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
    **Exchange authorization code for tokens**를 누르면 Refresh token이 나와요.
 3. 이 저장소 **Settings → Secrets and variables → Actions → New repository secret**:
    - `YT_CLIENT_ID`, `YT_CLIENT_SECRET` (처음 한 번)
-   - `YT_REFRESH_TOKEN_ISSUEHT` (이슈한컷). 다른 채널은 `YT_REFRESH_TOKEN_<영문키>`.
+   - `YT_REFRESH_TOKEN_ISSUEHT` (이슈한컷), `YT_REFRESH_TOKEN_SAEBYEOK` (새벽뽑기)처럼 프로젝트 키를 붙여요.
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 
@@ -56,7 +66,8 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 ## 알아 두실 점
 
-- 이 저장소는 공개라서, 올리기 전 영상도 주소를 알면 볼 수 있어요.
+- 이 저장소는 공개라서, 올리기 전 영상과 accounts.json(프로젝트↔계정 이름 연결, Buffer 채널 번호),
+  올린 기록과 조회수도 누구나 볼 수 있어요. 토큰은 Secrets에 있어서 보이지 않아요.
   인스타는 공개 주소가 있어야 영상을 가져가서 이렇게 했어요. 싫으시면 비공개 저장소와
   다른 공개 저장 공간(예: Cloudflare R2 무료)으로 바꿀 수 있어요.
 - 유튜브 무료 한도는 하루 약 100편이에요(업로드 한 번에 약 100단위, 하루 10,000단위).
