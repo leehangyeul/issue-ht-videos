@@ -1,38 +1,15 @@
-# 채팅에서 "올리자" 하면 Claude가 이 작업을 실행해요. GitHub 서버에서 돌아서 PC는 꺼져 있어도 돼요.
-# 비밀번호는 쓰지 않아요. 각 플랫폼의 공식 연결 허락(토큰)을 GitHub Secrets에 gyeul님이 직접 넣어요.
+# 채팅에서 "올리자" 하면 Claude가 영상과 request.json을 upload/<프로젝트>/<이름> 브랜치로 올려요.
+# 그 브랜치가 올라오는 순간 이 작업이 GitHub 서버에서 돌아요. PC는 꺼져 있어도 돼요.
+# main에 합치는 것만으로는 아무것도 올라가지 않아요(upload/ 브랜치에서만 돌아요).
+# 비밀번호는 쓰지 않아요. 연결 허락(토큰)은 GitHub Secrets에 gyeul님이 직접 넣어요.
 name: publish
 
 on:
-  workflow_dispatch:
-    inputs:
-      video_ref:
-        description: "영상이 있는 브랜치 (예: upload/1223-1)"
-        required: true
-      video_path:
-        description: "저장소 안 영상 경로 (예: phone/v/1223-1.mp4)"
-        required: true
-      project:
-        description: "프로젝트 키 (accounts.json: ISSUEHT, SAEBYEOK, HOLDEM)"
-        required: true
-      platforms:
-        description: "올릴 곳, 쉼표로 (youtube,instagram,tiktok)"
-        required: true
-        default: "youtube"
-      dry_run:
-        description: "true면 계정만 확인하고 올리지 않아요"
-        default: "false"
-      title:
-        description: "유튜브 제목"
-        required: true
-      description:
-        description: "유튜브 설명 / 인스타 캡션"
-        default: ""
-      privacy:
-        description: "public, unlisted, private (시험은 private)"
-        default: "private"
-      upload_id:
-        description: "기록용 이름 (예: 1223-1)"
-        required: true
+  push:
+    branches:
+      - "upload/**"
+    paths:
+      - "autoupload/request.json"
 
 permissions:
   contents: write
@@ -46,44 +23,59 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: 시스템 코드 받기
+      - name: 요청과 영상 받기
         uses: actions/checkout@v4
         with:
-          path: system
-      - name: 영상 받기
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.video_ref }}
           path: media
-          sparse-checkout: ${{ inputs.video_path }}
+          filter: blob:none
+          sparse-checkout: autoupload/request.json
           sparse-checkout-cone-mode: false
+      - name: 요청 읽기
+        id: req
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          r = json.load(open("media/autoupload/request.json", encoding="utf-8"))
+          p = str(r.get("project", "")).upper()
+          v = str(r.get("video_path", ""))
+          if not re.fullmatch(r"[A-Z]{2,20}", p):
+              raise SystemExit("프로젝트 키가 올바르지 않아요")
+          if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}\.mp4", v) or ".." in v:
+              raise SystemExit("영상 경로가 올바르지 않아요")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"project={p}\nvideo_path={v}\n")
+          PY
+      - name: 영상 파일만 받기
+        working-directory: media
+        env:
+          VIDEO_PATH: ${{ steps.req.outputs.video_path }}
+        run: git sparse-checkout add "$VIDEO_PATH"
+      - name: 시스템 코드 받기 (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: system
+          sparse-checkout: autoupload
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r system/autoupload/requirements.txt
       - name: 올리기
         env:
-          VIDEO_FILE: media/${{ inputs.video_path }}
-          VIDEO_PUBLIC_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.video_ref }}/${{ inputs.video_path }}
-          PLATFORMS: ${{ inputs.platforms }}
-          TITLE: ${{ inputs.title }}
-          DESCRIPTION: ${{ inputs.description }}
-          PRIVACY: ${{ inputs.privacy }}
-          UPLOAD_ID: ${{ inputs.upload_id }}
+          REQUEST_FILE: media/autoupload/request.json
+          VIDEO_FILE: media/${{ steps.req.outputs.video_path }}
+          VIDEO_PUBLIC_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/${{ steps.req.outputs.video_path }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          PROJECT: ${{ inputs.project }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          YT_REFRESH_TOKEN: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', inputs.project)] }}
-          IG_TOKEN: ${{ secrets[format('IG_TOKEN_{0}', inputs.project)] }}
+          YT_REFRESH_TOKEN: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', steps.req.outputs.project)] }}
+          IG_TOKEN: ${{ secrets[format('IG_TOKEN_{0}', steps.req.outputs.project)] }}
         run: python system/autoupload/publish.py
-      - name: 결과 기록
-        env:
-          UPLOAD_ID: ${{ inputs.upload_id }}
+      - name: 결과 기록 (main의 uploads.jsonl)
+        if: always()
+        working-directory: system
         run: |
-          cd system
           git config user.name "upload-bot"
           git config user.email "upload-bot@users.noreply.github.com"
           git add autoupload/uploads.jsonl
-          git commit -m "업로드 기록: $UPLOAD_ID" || exit 0
-          git pull --rebase && git push
+          git commit -m "업로드 기록" || exit 0
+          git pull --rebase origin main && git push origin HEAD:main

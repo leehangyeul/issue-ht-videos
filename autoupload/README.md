@@ -1,10 +1,14 @@
 # "올리자" 자동 업로드 시스템
 
-채팅에서 영상을 보고 "올리자"라고 하면 Claude가 이 저장소의 `publish` 작업을 실행해요.
-작업은 GitHub 서버에서 돌아서 **PC가 꺼져 있어도** 올라가요.
+채팅에서 영상을 보고 "올리자"라고 하면 Claude가 영상과 `autoupload/request.json`을
+`upload/<프로젝트>/<이름>` 브랜치로 올려요. 그 순간 `publish` 작업이 GitHub 서버에서 돌아서
+**PC가 꺼져 있어도** 올라가요.
+
+**main에 합치기만 해서는 아무것도 올라가지 않아요.** publish는 upload/ 브랜치에서만 돌고,
+합친 뒤 매일 오전 9시에 도는 stats 작업은 조회수 파일만 고쳐요.
 
 ```
-채팅 "올리자" → Claude가 영상을 upload/<이름> 브랜치에 올림 → publish 작업 실행
+채팅 "올리자" → Claude가 영상 + request.json을 upload/ 브랜치에 올림 → publish 작업 자동 실행
             → 유튜브(공식 API) · 인스타(Meta 공식 API) 업로드 → uploads.jsonl 기록
 매일 오전 9시 → stats 작업 → stats.json에 조회수 저장 → Claude가 한눈에 보여 드림
 틱톡은 Buffer, 네이버는 휴대폰 업로드 페이지(직접 탭)
@@ -28,24 +32,39 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 ## gyeul님이 하실 일 (한 번만)
 
-### 1. 유튜브 연결 (채널마다 2·3번 반복)
+### 1. 유튜브 연결 (화면마다 누를 것)
 
-1. [Google Cloud 콘솔](https://console.cloud.google.com)에서 새 프로젝트를 만들고
-   **YouTube Data API v3**를 사용 설정해요.
-   - OAuth 동의 화면: 사용자 유형 **외부**, 그리고 **앱 게시(프로덕션)** 를 눌러요.
-     "테스트" 상태로 두면 연결 허락이 7일 뒤에 끊겨요.
-   - 사용자 인증 정보 → OAuth 클라이언트 ID → **웹 애플리케이션**,
-     승인된 리디렉션 URI에 `https://developers.google.com/oauthplayground` 추가.
-2. [OAuth Playground](https://developers.google.com/oauthplayground)에서 톱니바퀴 →
-   **Use your own OAuth credentials** 체크 → 1번의 클라이언트 ID·비밀번호 입력.
-   범위에 아래 두 줄을 넣고 **Authorize APIs**:
-   - `https://www.googleapis.com/auth/youtube.upload`
-   - `https://www.googleapis.com/auth/youtube.readonly`
-   올릴 채널을 고르고, "확인되지 않은 앱" 화면이 나오면 **고급 → 이동**을 눌러요(내가 만든 앱이라 괜찮아요).
-   **Exchange authorization code for tokens**를 누르면 Refresh token이 나와요.
-3. 이 저장소 **Settings → Secrets and variables → Actions → New repository secret**:
-   - `YT_CLIENT_ID`, `YT_CLIENT_SECRET` (처음 한 번)
-   - `YT_REFRESH_TOKEN_ISSUEHT` (이슈한컷), `YT_REFRESH_TOKEN_SAEBYEOK` (새벽뽑기)처럼 프로젝트 키를 붙여요.
+화면 이름은 구글이 가끔 바꿔요. 다르게 보이면 캡처를 보내 주세요. PC가 편해요.
+
+**A. 구글 앱 만들기 (한 번)**
+1. [Google Cloud 콘솔](https://console.cloud.google.com)에 **이슈한컷 채널을 가진 구글 계정**으로 로그인해요.
+2. 맨 위 프로젝트 이름 → **새 프로젝트** → 이름 `upload-system` → **만들기**.
+3. 위 검색창에 `YouTube Data API v3` → 결과 클릭 → **사용**.
+4. 왼쪽 메뉴 **Google 인증 플랫폼**(또는 "OAuth 동의 화면") → **시작하기**:
+   앱 이름 `upload-system`, 지원 이메일은 본인, 대상은 **외부**, 연락처 이메일 본인 → 동의 → **만들기**.
+5. **대상**(Audience) 화면 → **앱 게시** → 확인. "테스트"로 두면 7일 뒤 연결이 끊겨요.
+6. **클라이언트** 화면 → **클라이언트 만들기** → 유형 **웹 애플리케이션** →
+   승인된 리디렉션 URI에 `https://developers.google.com/oauthplayground` → **만들기**.
+   클라이언트 ID와 보안 비밀이 나오면 창을 열어 둬요.
+
+**B. GitHub 금고에 앱 정보 넣기 (한 번)**
+
+7. 이 저장소 → **Settings → Secrets and variables → Actions → New repository secret**:
+   `YT_CLIENT_ID` = 클라이언트 ID, `YT_CLIENT_SECRET` = 보안 비밀.
+
+**C. 채널 허용 (채널마다)**
+
+8. [OAuth Playground](https://developers.google.com/oauthplayground) → 오른쪽 위 **톱니바퀴** →
+   **Use your own OAuth credentials** 체크 → 클라이언트 ID·보안 비밀 붙여 넣기 → 닫기.
+9. 왼쪽 맨 아래 입력칸에 아래 두 줄을 넣고 **Authorize APIs**:
+   `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
+10. 구글 계정 → **이슈한컷 채널** 선택 → "확인되지 않은 앱" 화면에서 **고급 → upload-system(으)로 이동** → **계속/허용**.
+    내가 만든 앱이라 괜찮아요.
+11. **Exchange authorization code for tokens** → 나온 **Refresh token**을 복사 →
+    GitHub Secrets에 `YT_REFRESH_TOKEN_ISSUEHT`로 저장.
+12. 채팅에 "연결했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
+
+다른 채널은 8~11번만 반복하고, 이름을 `YT_REFRESH_TOKEN_SAEBYEOK`처럼 프로젝트 키로 바꿔요.
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 

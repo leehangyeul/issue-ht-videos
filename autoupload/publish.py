@@ -18,7 +18,29 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "uploads.jsonl")
 
 
+_REQ = None
+
+
+def req():
+    global _REQ
+    if _REQ is None:
+        with open(os.environ["REQUEST_FILE"], encoding="utf-8") as f:
+            _REQ = json.load(f)
+    return _REQ
+
+
+REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
+            "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run"}
+
+
 def env(name, default=""):
+    if name in REQ_KEYS and os.environ.get("REQUEST_FILE"):
+        v = req().get(REQ_KEYS[name], default)
+        if isinstance(v, bool):
+            v = "true" if v else "false"
+        if isinstance(v, list):
+            v = ",".join(v)
+        return str(v).strip()
     return os.environ.get(name, default).strip()
 
 
