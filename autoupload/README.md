@@ -1,0 +1,92 @@
+# "올리자" 자동 업로드 시스템
+
+채팅에서 영상을 보고 "올리자"라고 하면 Claude가 영상과 `autoupload/request.json`을
+`upload/<프로젝트>/<이름>` 브랜치로 올려요. 그 순간 `publish` 작업이 GitHub 서버에서 돌아서
+**PC가 꺼져 있어도** 올라가요.
+
+**main에 합치기만 해서는 아무것도 올라가지 않아요.** publish는 upload/ 브랜치에서만 돌고,
+합친 뒤 매일 오전 9시에 도는 stats 작업은 조회수 파일만 고쳐요.
+
+```
+채팅 "올리자" → Claude가 영상 + request.json을 upload/ 브랜치에 올림 → publish 작업 자동 실행
+            → 유튜브(공식 API) · 인스타(Meta 공식 API) 업로드 → uploads.jsonl 기록
+매일 오전 9시 → stats 작업 → stats.json에 조회수 저장 → Claude가 한눈에 보여 드림
+틱톡은 Buffer, 네이버는 휴대폰 업로드 페이지(직접 탭)
+```
+
+## 어느 계정으로 가는지: accounts.json
+
+프로젝트마다 유튜브·인스타·틱톡 계정을 `accounts.json`에 적어 둬요.
+- 적혀 있지 않은 프로젝트나 플랫폼은 **멈춰요**.
+- 올리기 전에 토큰이 정말 그 채널·계정 것인지 확인하고, 다르면 **멈춰요**.
+- "올리자" 전에 Claude가 `보낼 곳: 이슈한컷 → 유튜브 이슈한컷 · 인스타 issue_ht · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
+- `dry_run=true`로 돌리면 계정 확인만 하고 올리지 않아요.
+
+토큰 이름은 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `IG_TOKEN_HOLDEM`처럼.
+
+## 비밀번호는 쓰지 않아요
+
+플랫폼마다 한 번 "허락"을 하면 나오는 토큰을 **GitHub Secrets**에 gyeul님이 직접 넣어요.
+Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 때만 쓰여요.
+토큰을 채팅, 메모, 페이지에 붙여 넣지 마세요.
+
+## gyeul님이 하실 일 (한 번만)
+
+### 1. 유튜브 연결 (화면마다 누를 것)
+
+화면 이름은 구글이 가끔 바꿔요. 다르게 보이면 캡처를 보내 주세요. PC가 편해요.
+
+**A. 구글 앱 만들기 (한 번)**
+1. [Google Cloud 콘솔](https://console.cloud.google.com)에 **이슈한컷 채널을 가진 구글 계정**으로 로그인해요.
+2. 맨 위 프로젝트 이름 → **새 프로젝트** → 이름 `upload-system` → **만들기**.
+3. 위 검색창에 `YouTube Data API v3` → 결과 클릭 → **사용**.
+4. 왼쪽 메뉴 **Google 인증 플랫폼**(또는 "OAuth 동의 화면") → **시작하기**:
+   앱 이름 `upload-system`, 지원 이메일은 본인, 대상은 **외부**, 연락처 이메일 본인 → 동의 → **만들기**.
+5. **대상**(Audience) 화면 → **앱 게시** → 확인. "테스트"로 두면 7일 뒤 연결이 끊겨요.
+6. **클라이언트** 화면 → **클라이언트 만들기** → 유형 **웹 애플리케이션** →
+   승인된 리디렉션 URI에 `https://developers.google.com/oauthplayground` → **만들기**.
+   클라이언트 ID와 보안 비밀이 나오면 창을 열어 둬요.
+
+**B. GitHub 금고에 앱 정보 넣기 (한 번)**
+
+7. 이 저장소 → **Settings → Secrets and variables → Actions → New repository secret**:
+   `YT_CLIENT_ID` = 클라이언트 ID, `YT_CLIENT_SECRET` = 보안 비밀.
+
+**C. 채널 허용 (채널마다)**
+
+8. [OAuth Playground](https://developers.google.com/oauthplayground) → 오른쪽 위 **톱니바퀴** →
+   **Use your own OAuth credentials** 체크 → 클라이언트 ID·보안 비밀 붙여 넣기 → 닫기.
+9. 왼쪽 맨 아래 입력칸에 아래 두 줄을 넣고 **Authorize APIs**:
+   `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
+10. 구글 계정 → **이슈한컷 채널** 선택 → "확인되지 않은 앱" 화면에서 **고급 → upload-system(으)로 이동** → **계속/허용**.
+    내가 만든 앱이라 괜찮아요.
+11. **Exchange authorization code for tokens** → 나온 **Refresh token**을 복사 →
+    GitHub Secrets에 `YT_REFRESH_TOKEN_ISSUEHT`로 저장.
+12. 채팅에 "연결했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
+
+다른 채널은 8~11번만 반복하고, 이름을 `YT_REFRESH_TOKEN_SAEBYEOK`처럼 프로젝트 키로 바꿔요.
+
+### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
+
+1. [Meta for Developers](https://developers.facebook.com)에서 앱을 만들고
+   **Instagram API (Instagram 로그인)** 를 추가해요.
+2. 권한: `instagram_business_basic`, `instagram_business_content_publish`,
+   `instagram_business_manage_insights`. 앱 대시보드에서 계정을 연결해 토큰을 만들어요.
+3. Secrets에 `IG_TOKEN_HOLDEM`처럼 넣어요. 토큰은 60일마다 다시 만들어야 할 수 있어요.
+
+### 3. 이 변경을 main에 합치기
+
+`publish` 작업은 main 브랜치에 있어야 실행돼요. 이 PR을 확인하고 합쳐 주세요.
+
+## 시험
+
+첫 영상은 `privacy=private`로 올려 실제로 공개 전환이 되는지 확인한 뒤,
+`public`으로 바꿔요.
+
+## 알아 두실 점
+
+- 이 저장소는 공개라서, 올리기 전 영상과 accounts.json(프로젝트↔계정 이름 연결, Buffer 채널 번호),
+  올린 기록과 조회수도 누구나 볼 수 있어요. 토큰은 Secrets에 있어서 보이지 않아요.
+  인스타는 공개 주소가 있어야 영상을 가져가서 이렇게 했어요. 싫으시면 비공개 저장소와
+  다른 공개 저장 공간(예: Cloudflare R2 무료)으로 바꿀 수 있어요.
+- 유튜브 무료 한도는 하루 약 100편이에요(업로드 한 번에 약 100단위, 하루 10,000단위).

@@ -1,0 +1,19 @@
+{
+  "_설명": "프로젝트마다 어느 계정에 올릴지 적는 곳이에요. 비밀번호나 토큰은 절대 여기에 적지 않아요(토큰은 GitHub Secrets에만). 적혀 있지 않은 프로젝트나 플랫폼으로는 올라가지 않아요. youtube.channel_id가 비어 있으면, 연결된 채널이 맞는지 확인되기 전까지 올리지 않아요.",
+  "projects": {
+    "ISSUEHT": {
+      "name": "이슈한컷",
+      "youtube": {"label": "이슈한컷", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA"},
+      "instagram": {"label": "issue_ht", "username": "issue_ht"},
+      "tiktok": {"label": "issue_ht", "via": "buffer", "buffer_channel_id": "6b14c8b05ead0a865d2b1760"}
+    },
+    "SAEBYEOK": {
+      "name": "새벽뽑기",
+      "youtube": {"label": "saebyeokppopgi (확인 필요)", "channel_id": ""}
+    },
+    "HOLDEM": {
+      "name": "홀덤 포스터",
+      "instagram": {"label": "glass_gyeul", "username": "glass_gyeul"}
+    }
+  }
+}
