@@ -1,0 +1,10 @@
+{
+  "project": "ISSUEHT",
+  "platforms": ["youtube"],
+  "video_path": "1207/1-daily_all-youtube.mp4",
+  "title": "[시험] 자동 업로드 확인용 (비공개)",
+  "description": "자동 업로드 시스템 시험이에요. 비공개로만 올려요.",
+  "privacy": "private",
+  "upload_id": "test-private-1226",
+  "dry_run": false
+}
