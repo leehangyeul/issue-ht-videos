@@ -1,8 +1,9 @@
 // 네이버 화면 안에서 도는 부분. 사용자가 도우미의 버튼을 눌렀을 때만 들어가고, 글 칸과 파일 칸만 다룬다.
-// 로그인, 발행, 등록, 저장, 확인, 적용 버튼은 누르지 않는다(press 가 막는다). 비밀번호 칸과 쿠키는 읽지 않는다.
+// 로그인, 발행, 글과 클립의 등록, 블로그 설정을 저장하는 확인·적용은 누르지 않는다(press 가 막는다).
+// 예외는 둘: 사진 옆의 '등록'(사진 창 열기), 그 사진 창 안의 '확인'. 어느 창의 것인지 분명할 때만 누른다. 비밀번호 칸과 쿠키는 읽지 않는다.
 (() => {
-  if (globalThis.__nvV === '1.5') return;
-  globalThis.__nvV = '1.5';
+  if (globalThis.__nvV === '1.6') return;
+  globalThis.__nvV = '1.6';
   const norm = s => (s || '').replace(/[\s\u200b\ufeff\u00a0]+/g, '');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 6 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -291,28 +292,115 @@
     if (c && c.checked) c.click(); await wait(200); if (!c || c.checked) miss.push('블로그 제목 표시');
     return { s: e || c ? miss.length ? 'fail' : 'ok' : 'none', miss };
   }
-  const leaves = () => [...document.querySelectorAll('li,a,span,option,div,td,strong,label,p')].filter(e => !e.children.length && short(e) && (e.tagName === 'OPTION' || vis(e)));
-  const adder = () => [...document.querySelectorAll('button,a,input[type=button],[role=button]')].find(e => vis(e) && /^\+?카테고리추가$/.test(short(e) || norm(e.value) || norm(e.title)));
-  const whole = () => leaves().find(e => /^카테고리전체보기/.test(short(e)));
+  const leaves = () => [...document.querySelectorAll('li,a,span,option,div,td,strong,em,label,p')].filter(e => !e.children.length && short(e) && (e.tagName === 'OPTION' || vis(e)));
+  const bare = e => short(e).replace(/[(\[]?\d+[)\]]?$/, '') || short(e);           // '가산점 (3)'처럼 뒤에 붙은 글 수는 뺀다
+  const adder = () => { const l = [...document.querySelectorAll('button,a,input[type=button],input[type=image],[role=button]')].filter(vis); return l.find(e => /^\+?(새)?카테고리(추가|만들기)(하기)?$/.test(cap(e))) || (/카테고리/.test(seenText(document.body, 4000)) && l.find(e => /^\+?(추가|새로만들기)(하기)?$/.test(cap(e)) && near(e, '카테고리'))) || undefined; };
+  const whole = () => leaves().find(e => /^(카테고리)?전체보기/.test(short(e)));
+  const catHome = () => !!adder() && (!!whole() || /카테고리(명|이름|관리)/.test(seenText(document.body, 4000)));
   async function addCats({ names }) {            // 있는 카테고리는 건드리지 않고, 없는 이름만 새로 만든다
-    filled = true; const made = [], left = [], have = n => leaves().some(e => short(e) === norm(n)), count = () => document.querySelectorAll('li,option,[role=treeitem]').length;
-    let halt = '';
+    filled = true; const made = [], left = [], have = n => leaves().some(e => bare(e) === norm(n)), count = () => document.querySelectorAll('li,option,[role=treeitem],tr').length;
+    const boxes = () => [...document.querySelectorAll(TEXT)].filter(e => onScreen(e) && !e.disabled && !e.readOnly && !isSearch(e)); let halt = '', why = '';
     for (const n of names) {
       if (halt) { if (!have(n)) left.push(n); continue; }
       if (have(n)) continue;
-      const root = whole(), add = adder(); if (!root || !add) { halt = 'none'; left.push(n); continue; }
-      press(root); await wait(400); const c = count(); press(add);
-      const box = () => labelled('카테고리명|카테고리이름', TEXT);
-      if (!await until(() => count() > c && box() && !/^카테고리전체보기/.test(norm(box().value)), 3000)) { halt = 'stop'; left.push(n); continue; }
-      type(box(), n); box().dispatchEvent(new Event('blur', { bubbles: true }));
-      if (await until(() => have(n), 2500)) made.push(n); else { halt = 'stop'; left.push(n); }
+      const root = whole(), add = adder(); if (!add) { halt = 'none'; why = '추가 단추 없음'; left.push(n); continue; }
+      if (root) { press(root); await wait(400); }                                        // 맨 위 단계에 만들어지도록 전체보기를 먼저 고른다
+      const c = count(), was = new Set(leaves()), wasBox = new Set(boxes()), vals = new Map(boxes().map(b => [b, b.value])); press(add);
+      const fresh = () => leaves().filter(e => !was.has(e) && !DROP.test(short(e)));
+      const box = () => {                        // 새로 생긴 카테고리의 이름 칸: 이름표, 새 이름이 들어 있는 칸, 새로 나온 칸 순서로
+        const l = labelled('카테고리명|카테고리이름', TEXT); if (l && !/^(카테고리)?전체보기/.test(norm(l.value))) return l;
+        const t = fresh().map(bare); return boxes().find(b => norm(b.value) && vals.get(b) !== b.value && t.includes(norm(b.value))) || boxes().find(b => !wasBox.has(b)) || null;
+      };
+      if (!await until(() => (count() > c || boxes().some(b => !wasBox.has(b))) && box(), 4000)) { halt = 'stop'; why = count() > c ? '이름 칸을 못 찾음' : '추가해도 새 칸이 안 생김'; left.push(n); continue; }
+      const tops = [...was].filter(e => e !== root && e.isConnected && e.closest('li') && !e.closest('li')?.parentElement.closest('li')).map(e => e.getBoundingClientRect().left), mineAt = fresh().find(e => e.closest('li'));
+      if (tops.length && mineAt && mineAt.getBoundingClientRect().left > Math.min(...tops) + 8) { halt = 'stop'; why = '다른 카테고리 아래에 만들어짐'; left.push(n); continue; }
+      const b = box(); type(b, n); b.dispatchEvent(new Event('blur', { bubbles: true }));
+      if (await until(() => have(n) || (b.isConnected && norm(b.value) === norm(n) && fresh().length > 0), 2500)) made.push(n); else { halt = 'stop'; why = '이름이 안 들어감'; left.push(n); }
     }
-    return { s: !left.length ? 'ok' : halt === 'none' && !made.length ? 'none' : 'part', made, left };
+    return { s: !left.length ? 'ok' : halt === 'none' && !made.length ? 'none' : 'part', made, left, why };
+  }
+  /* ---------- 꾸미기 사진: 사진 옆 '등록'으로 창을 열고, 넣고, 그 창의 '확인'까지 ---------- */
+  const cap = e => { const i = e.querySelector?.('img[alt]'); return norm(e.tagName === 'INPUT' ? e.value || e.alt : e.textContent) || norm(e.getAttribute('aria-label') || e.title || i?.alt || ''); };
+  const CLICKY = 'button,a,label,input[type=button],input[type=submit],input[type=image],[role=button]';
+  const ADD = /^(대표|프로필|커버|타이틀|배경|스킨|사진|이미지|파일|직접|내PC)*(등록|변경|수정|편집|찾기|찾아보기|선택|첨부|업로드|추가|올리기|열기)(하기)?$/, DROP = /삭제|초기화|취소|카테고리/;
+  const clickRaw = e => { const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) e.dispatchEvent(new MouseEvent(t, o)); e.click ? e.click() : e.dispatchEvent(new MouseEvent('click', o)); };
+  // 사진 이름표와 같은 줄에 있는 '등록' 단추. 다른 글 칸이 섞이는 곳까지는 올라가지 않는다
+  function picBtns({ rx, tried = [] }) {
+    const re = new RegExp(rx), out = [], door = /타이틀/.test(rx) && onTitle();
+    for (const e of document.querySelectorAll(CLICKY)) {
+      const c = cap(e); if (!onScreen(e) || !ADD.test(c) || DROP.test(c) || tried.includes(pathOf(e))) continue;
+      let n = re.test(c) ? 10 : 0;
+      for (let i = 0, p = e.parentElement; i < 7 && p && p !== document.body && !n; i++, p = p.parentElement) {
+        if (p.querySelector(TEXT)) break;
+        const t = seenText(p, 260); if (t.length > 260) break;
+        const alts = [...p.querySelectorAll('img[alt]')].map(x => norm(x.alt)).join(' '); if (re.test(t + ' ' + alts)) n = 9 - i;
+      }
+      if (door) n = c === '직접등록' ? 1 : /^(파일|이미지|사진)|^찾/.test(c) ? n || 5 : 0;
+      if (n) out.push({ e, n, c });
+    }
+    return out.sort((a, b) => b.n - a.n);
+  }
+  const picFind = q => { const b = picBtns(q)[0]; return b ? { n: b.n, cap: b.c.slice(0, 12), path: pathOf(b.e) } : { n: 0 }; };
+  function openPic(q) { const b = picBtns(q)[0]; if (!b) return { s: 'none' }; const path = pathOf(b.e); clickRaw(b.e); return { s: 'ok', cap: b.c.slice(0, 12), path }; }
+  const glowPic = q => { const b = picBtns(q)[0]; if (b) { glow(b.e); b.e.scrollIntoView?.({ block: 'center' }); } return { s: b ? 'ok' : 'none' }; };
+  const LAYER = '[role=dialog],dialog,[class*=layer i],[class*=popup i],[class*=modal i],[class*=dialog i],[id*=layer i],[id*=popup i]', layers = () => [...document.querySelectorAll(LAYER)].filter(onScreen);
+  let known = null, stood = null, ours = null;                 // 누르기 전에 있던 파일 칸 / 우리가 사진을 넣은 칸
+  const base = () => { known = new WeakSet(pics()); stood = new WeakSet(layers()); ours = null; document.querySelectorAll('[data-nv-file]').forEach(x => x.removeAttribute('data-nv-file')); return { s: 'ok' }; };
+  const caught = () => document.querySelector('input[data-nv-file]');
+  const newPics = () => pics().filter(i => !known?.has(i));
+  const fresh = () => ({ got: !!caught() || newPics().length > 0, pop: document.documentElement.dataset.nvPop || '' });
+  function putNew(a) {
+    const l = newPics(), i = caught() || l.find(x => vis(x)) || l[0]; if (!i) return { s: 'none' };
+    const dt = new DataTransfer(); dt.items.add(toFile(a)); i.files = dt.files; const n = i.files.length; i.removeAttribute('data-nv-file'); ours = i;
+    i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+    return { s: n ? 'ok' : 'fail' };
+  }
+  // 설정 화면 자체인지: 여기의 확인·적용은 절대 누르지 않는다
+  const isSetting = d => !!d.querySelector(TEXT) && !!(labelled('블로그명|블로그이름', TEXT) || labelled('소개글|블로그소개', TEXT) || labelled('영역높이', TEXT) || adder());
+  // 사진 창이라고 볼 수 있는 것: '등록'을 누른 뒤 새로 생긴 창과 틀(base 를 거치지 않은 화면), 또는 누른 뒤 새로 뜬 층. 원래 떠 있던 것은 설정 화면의 일부로 본다
+  function picScope() {
+    const about = t => /사진|이미지|프로필|커버|타이틀/.test(t);
+    if (!known) return document.readyState === 'complete' && !isSetting(document) && !isAdminTop() && !/블로그명|소개글|영역높이/.test(norm(document.body.textContent)) && (ours || about(seenText(document.body, 1500) + norm(document.title))) ? document.body : null;
+    const l = layers().filter(x => !stood.has(x) && !x.contains(labelled('블로그명|블로그이름', TEXT)) && !x.contains(labelled('소개글|블로그소개', TEXT)) && !x.contains(labelled('영역높이', TEXT)));
+    return l.filter(x => (ours && x.contains(ours)) || (about(seenText(x, 800)) && [...x.querySelectorAll(CLICKY)].some(b => onScreen(b) && DONE.test(cap(b))))).sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length)[0] || null;
+  }
+  const DONE = /^(확인|적용|완료|선택완료|등록|등록하기|첨부|첨부하기)$/;
+  const isAdminTop = () => isAdmin() && window === window.top && !window.opener && !ours;
+  function photoOk() {                           // 사진 창 안의 확인. 하나로 가려질 때만 누른다
+    const at = picScope(); if (!at) return { s: 'none' };
+    const l = [...at.querySelectorAll(CLICKY)].filter(e => onScreen(e) && !e.disabled && DONE.test(cap(e)) && !(e.tagName === 'LABEL' && e.control?.type === 'file') && !e.querySelector('button,a'));
+    for (const c of [/^확인$/, /^(완료|선택완료)$/, /^적용$/, /^(등록|등록하기|첨부|첨부하기)$/]) {
+      const m = l.filter(e => c.test(cap(e))); if (!m.length) continue;
+      if (m.length > 1) { m.forEach(glow); return { s: 'many', cap: cap(m[0]) }; }
+      const name = cap(m[0]); clickRaw(m[0]); return { s: 'ok', cap: name };
+    }
+    return { s: 'none' };
+  }
+  // 미리보기: 사진 줄의 그림 주소와 화면 전체의 그림 주소. 넣기 전과 견줘 본다
+  const urls = p => { const l = []; for (const x of [p, ...p.querySelectorAll('*')].slice(0, 2500)) { if (x.tagName === 'IMG' && x.src) l.push(x.src); else { const b = getComputedStyle(x).backgroundImage; const m = b && /url\(["']?(.+?)["']?\)/.exec(b); if (m) l.push(m[1]); } } return l; };
+  function pix({ rx }) {
+    const b = picBtns({ rx })[0]?.e || labelled(rx, PIC); let row = [];
+    for (let i = 0, p = b?.parentElement; i < 7 && p && p !== document.body && !p.querySelector(TEXT) && !row.length; i++, p = p.parentElement) row = urls(p);
+    return { row, all: urls(document.body) };
+  }
+  // 막혔을 때 고치는 데 쓸 메뉴와 단추 이름. 관리 화면에서만, 짧은 이름만
+  const caps = () => isAdmin() || isSetting(document) ? { l: [...new Set([...document.querySelectorAll(CLICKY)].filter(onScreen).map(cap).filter(t => t && t.length <= 12 && /[가-힣]/.test(t)))].slice(0, 40) } : { l: [] };
+// 'PC 대문' 화면(디자인 리모콘). 리모콘이 다른 메뉴에 가 있거나 '직접등록'이 아직 안 골라져 있어도 알아본다
+  const tabs = rx => [...document.querySelectorAll('a,button,label,li,span,em,strong,[role=tab],[role=button],input[type=button],input[type=image]')].filter(e => onScreen(e) && rx.test(cap(e))).sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length)[0];
+  const applyBtn = () => [...document.querySelectorAll(CLICKY)].some(e => onScreen(e) && /^적용(하기)?$/.test(cap(e)));
+  const remote = () => applyBtn() && /리모콘|리모컨|세부디자인/.test(norm(document.title) + seenText(document.body, 200000)) && !!tabs(/^타이틀(꾸미기|설정)?$/);
+  const onTitle = () => !!labelled('영역높이', TEXT) || (applyBtn() && !!tabs(/^직접등록$/) && /타이틀/.test(norm(document.title) + seenText(document.body, 200000)));
+  async function titleTab() {                    // 타이틀 메뉴, 배경의 '직접등록' 순서로 고른다. 적용은 누르지 않는다
+    const did = [], upload = () => pics().length > 0 || !!tabs(/^(파일|이미지|사진)(등록|첨부|선택|찾기|올리기)(하기)?$|^찾아보기$/);
+    if (!onTitle() || (!tabs(/^직접등록$/) && !upload())) { const t = remote() && tabs(/^타이틀(꾸미기|설정)?$/); if (t) { press(t); did.push('타이틀'); await until(() => tabs(/^직접등록$/) || upload(), 4000); } }
+    const d = tabs(/^직접등록$/); if (d && !upload()) { clickRaw(d); did.push('직접등록'); await until(upload, 4000); }
+    return { s: upload() ? 'ok' : 'none', did };
   }
 // 그 관리 화면이 맞을 때만 ok. 한 칸만 비슷한 화면에서는 아무 칸도 쓰지 않는다
   function siteProbe({ id, fields = {} }) {
-    const have = {}; for (const [k, f] of Object.entries(fields)) have[k] = f.kind === 'text' ? !!labelled(f.rx, TEXT, f.spot) : f.kind === 'pic' ? !!picBox(f) : f.kind === 'opts' ? !!labelled('영역높이', TEXT) : !!adder() && !!whole();
-    const ok = id === 'info' ? have.bname && have.intro : id === 'cats' ? have.cats : id === 'title' ? have.opts || (have.pic && /타이틀/.test(document.body.textContent)) || /직접등록.*영역높이|영역높이.*직접등록/.test(seenText(document.body, 3000)) : !!Object.values(have).some(Boolean);
+    const have = {}; for (const [k, f] of Object.entries(fields)) have[k] = f.kind === 'text' ? !!labelled(f.rx, TEXT, f.spot) : f.kind === 'pic' ? !!picBox(f) : f.kind === 'opts' ? !!labelled('영역높이', TEXT) : catHome();
+    const ok = id === 'info' ? have.bname && have.intro : id === 'cats' ? have.cats : id === 'title' ? onTitle() || remote() : !!Object.values(have).some(Boolean);
+    if (id === 'title' && ok) have.opts = true;   // 칸이 아직 안 보여도 이 화면에서 이어 간다
     return { ok: !!ok, have };
   }
   /* 지금 화면이 어디인지, 다음에 열 링크가 화면에 있는지. 주소는 화면의 링크에서만 가져온다 */
@@ -329,7 +417,7 @@
     const all = btns(), name = a => short(a).replace(/(새창|열기|선택됨|N)$/, '') || norm(a.title), pick = x => all.filter(a => new RegExp(x).test(name(a)));
     return { sub: pick(menu).filter(a => !by || (/카테고리/.test(name(a)) && !/추가/.test(name(a))) || /categor/i.test(a.getAttribute('href') || '') || near(a, by)), sect: pick(sect), man: pick(MAN), my: pick(MY) };
   }
-  const isAdmin = () => location.hostname === 'admin.blog.naver.com' || /admin/i.test(location.pathname);
+  const isAdmin = () => remote() || location.hostname === 'admin.blog.naver.com' || /admin/i.test(location.pathname);
   function way(q) {
     const t = targets(q), url = x => x.filter(a => a.tagName === 'A').map(a => mine(a, q.blog)).find(u => u && new URL(u).pathname.toLowerCase() !== '/' + q.blog) || '', can = x => x.some(onScreen);
     return { admin: isAdmin(), write: /write|PostWriteForm|postupdate|PostUpdateForm/i.test(location.href), sub: url(t.sub), subPress: can(t.sub), sect: url(t.sect), sectPress: can(t.sect), manage: url(t.man), managePress: can(t.man), my: can(t.my) };
@@ -441,6 +529,6 @@
     popup: [...document.querySelectorAll('[class*=popup],[role=dialog],[class*=layer]')].some(e => vis(e) && /작성\s*중인\s*글/.test(e.textContent)),
     title: !!find('title', spots.title), body: !!find('body', spots.body), desc: !!find('desc', spots.desc), layer: !!layer(), video: !!find('video', spots.video)
   });
-  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
+  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, titleTab, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, picFind, openPic, glowPic, base, fresh, putNew, photoOk, pix, caps, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
   globalThis.__nv = (cmd, a) => C[cmd](a || {});
 })();

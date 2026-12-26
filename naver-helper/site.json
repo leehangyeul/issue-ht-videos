@@ -81,7 +81,8 @@
     "kind": "pic",
     "rx": "직접등록|타이틀|스킨|대문",
     "pic": "site/title.jpg",
-    "file": "블로그_대문_966x400.jpg"
+    "file": "블로그_대문_966x400.jpg",
+    "wide": true
    },
    "opts": {
     "name": "크기와 제목",
