@@ -1,8 +1,8 @@
 // 네이버 화면 안에서 도는 부분. 사용자가 도우미의 버튼을 눌렀을 때만 들어가고, 글 칸과 파일 칸만 다룬다.
 // 로그인, 발행, 등록, 저장, 확인, 적용 버튼은 누르지 않는다(press 가 막는다). 비밀번호 칸과 쿠키는 읽지 않는다.
 (() => {
-  if (globalThis.__nvV === '1.3') return;
-  globalThis.__nvV = '1.3';
+  if (globalThis.__nvV === '1.4') return;
+  globalThis.__nvV = '1.4';
   const norm = s => (s || '').replace(/[\s\u200b\ufeff\u00a0]+/g, '');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 6 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -234,16 +234,27 @@
 
   /* 이름표로 칸 찾기: 장소 태그, 콘텐츠 링크, 블로그 꾸미기 */
   const TEXT = 'textarea,input:not([type]),input[type=text],input[type=search]', PIC = 'input[type=file]';
-  function labelled(rx, sel, spot) {
-    if (spot) { let e = null; try { e = document.querySelector(spot.path); } catch (_) {} if (e && e.tagName === spot.tag) return e; }
+  // 화면에 실제로 보이는 글자만 (숨은 글자와 고르기 목록은 뺀다)
+  function seenText(p, max) {
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let t = '', n = 0;
+    while (w.nextNode() && t.length <= max && n++ < 400) { const e = w.currentNode.parentElement; if (e && !e.closest('option,select,script,style,noscript,textarea') && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden') t += norm(w.currentNode.data); }
+    return t;
+  }
+  const onScreen = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return vis(e) && c.display !== 'none' && c.opacity !== '0' && r.right > 0 && r.bottom + (window.scrollY || 0) > 0; };
+  const isSearch = e => e.type === 'search' || /검색|search|query|keyword/i.test(['name', 'id', 'class', 'placeholder', 'title', 'aria-label'].map(a => e.getAttribute(a) || '').join(' ')) || !!e.closest('[role=search],form[action*=search i]');
+  const here = () => location.host + location.pathname;
+  function labelled(rx, sel, spot, search) {
+    if (spot && (!spot.at || spot.at === here())) { let e = null; try { e = document.querySelector(spot.path); } catch (_) {} if (e && e.tagName === spot.tag && (e.type === 'file' || onScreen(e))) return e; }
     const re = new RegExp(rx); let best = null, top = 0;
     for (const e of document.querySelectorAll(sel)) {
-      if (e.disabled || e.readOnly || (e.type !== 'file' && e.type !== 'checkbox' && !vis(e))) continue;
+      const quiet = e.type === 'file' || e.type === 'checkbox';
+      if (e.disabled || e.readOnly || (!quiet && !onScreen(e)) || (!quiet && !search && isSearch(e))) continue;
       const own = norm(['placeholder', 'aria-label', 'title'].map(a => e.getAttribute(a) || '').join(' ') + [...(e.labels || [])].map(l => l.textContent).join(' '));
       let n = re.test(own) ? 10 : 0;
-      for (let i = 0, p = e.parentElement; i < 7 && p && p !== document.body && !n; i++, p = p.parentElement) {
+      for (let i = 0, p = e.parentElement; i < 6 && p && p !== document.body && !n; i++, p = p.parentElement) {
         if (p.querySelectorAll(sel).length > 1) break;
-        if (re.test(norm(p.textContent).slice(0, 300))) n = 9 - i;
+        const t = seenText(p, 200); if (t.length > 200) break;      // 이름표가 아니라 글 덩어리면 그만 본다
+        if (re.test(t)) n = 9 - i;
       }
       if (n > top) { top = n; best = e; }
     }
@@ -251,17 +262,18 @@
   }
   const type = (e, v) => { e.focus(); e.value = v; for (const t of ['input', 'keyup', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); };
   async function seek({ rx, text, spot }) {      // 찾기 칸에 글자만 넣고, 고르는 것은 사용자가 한다
-    const e = labelled(rx, TEXT, spot); if (!e) return { s: 'none' };
+    const e = labelled(rx, TEXT, spot, true); if (!e) return { s: 'none' };
     if (norm(e.value) !== norm(text)) type(e, text); await wait(300); glow(e); return { s: norm(e.value) === norm(text) ? 'ok' : 'fail' };
   }
   async function setField({ rx, texts, spot }) {
+    filled = true;
     const e = labelled(rx, TEXT, spot); if (!e) return { s: 'none' };
     const max = limit(e), text = texts.find(t => !max || t.length <= max) || texts[texts.length - 1], old = e.value;
     if (old !== text) type(e, text); await wait(300);
     return { s: norm(e.value) === norm(text) ? 'ok' : 'fail', old: norm(old) === norm(text) ? '' : old, used: text };
   }
   const pics = () => [...document.querySelectorAll(PIC)].filter(i => !i.disabled && (!i.accept || /image|jpe?g|png|\*\/\*/i.test(i.accept)));
-  const picBox = ({ rx, alone, spot }) => { const e = labelled(rx, PIC, spot); return e && pics().includes(e) ? e : alone && pics().length === 1 ? pics()[0] : null; };
+  const picBox = ({ rx, alone, spot }) => { const e = labelled(rx, PIC, spot); return e && pics().includes(e) ? e : alone && pics().length === 1 && /프로필|커버|타이틀|대문|이미지/.test(document.title + document.body.textContent) ? pics()[0] : null; };
   function putPic(a) {
     const i = picBox(a); if (!i) return { s: 'none' };
     const dt = new DataTransfer(); dt.items.add(toFile(a)); i.files = dt.files; const n = i.files.length;
@@ -269,6 +281,7 @@
     return { s: n ? 'ok' : 'fail' };
   }
   async function titleOpts() {                   // PC 대문: 높이 400, 블로그 제목 표시 끄기
+    filled = true;
     const e = labelled('영역높이|높이', TEXT), c = labelled('블로그제목', 'input[type=checkbox]'), miss = [];
     if (e) type(e, '400'); if (!e || e.value !== '400') miss.push('영역 높이');
     if (c && c.checked) c.click(); await wait(200); if (!c || c.checked) miss.push('블로그 제목 표시');
@@ -278,7 +291,7 @@
   const adder = () => [...document.querySelectorAll('button,a,input[type=button],[role=button]')].find(e => vis(e) && /^\+?카테고리추가$/.test(short(e) || norm(e.value) || norm(e.title)));
   const whole = () => leaves().find(e => /^카테고리전체보기/.test(short(e)));
   async function addCats({ names }) {            // 있는 카테고리는 건드리지 않고, 없는 이름만 새로 만든다
-    const made = [], left = [], have = n => leaves().some(e => short(e) === norm(n)), count = () => document.querySelectorAll('li,option,[role=treeitem]').length;
+    filled = true; const made = [], left = [], have = n => leaves().some(e => short(e) === norm(n)), count = () => document.querySelectorAll('li,option,[role=treeitem]').length;
     let halt = '';
     for (const n of names) {
       if (halt) { if (!have(n)) left.push(n); continue; }
@@ -292,7 +305,56 @@
     }
     return { s: !left.length ? 'ok' : halt === 'none' && !made.length ? 'none' : 'part', made, left };
   }
-  const siteProbe = ({ fields = {} }) => { const o = {}; for (const [k, f] of Object.entries(fields)) o[k] = f.kind === 'text' ? !!labelled(f.rx, TEXT, f.spot) : f.kind === 'pic' ? !!picBox(f) : f.kind === 'opts' ? !!labelled('영역높이', TEXT) : !!adder(); return o; };
+// 그 관리 화면이 맞을 때만 ok. 한 칸만 비슷한 화면에서는 아무 칸도 쓰지 않는다
+  function siteProbe({ id, fields = {} }) {
+    const have = {}; for (const [k, f] of Object.entries(fields)) have[k] = f.kind === 'text' ? !!labelled(f.rx, TEXT, f.spot) : f.kind === 'pic' ? !!picBox(f) : f.kind === 'opts' ? !!labelled('영역높이', TEXT) : !!adder() && !!whole();
+    const ok = id === 'info' ? have.bname && have.intro : id === 'cats' ? have.cats : id === 'title' ? have.opts || (have.pic && /타이틀/.test(document.body.textContent)) || /직접등록.*영역높이|영역높이.*직접등록/.test(seenText(document.body, 3000)) : !!Object.values(have).some(Boolean);
+    return { ok: !!ok, have };
+  }
+  /* 지금 화면이 어디인지, 다음에 열 링크가 화면에 있는지. 주소는 화면의 링크에서만 가져온다 */
+  function mine(a, blog) {
+    let u; try { u = new URL(a.getAttribute('href') || '', location.href); } catch (_) { return ''; }
+    if (/^(#|javascript:|$)/i.test(a.getAttribute('href') || '') || u.protocol !== 'https:' || !['blog.naver.com', 'admin.blog.naver.com'].includes(u.hostname) || /delete|remove|logout/i.test(u.href)) return '';
+    const has = x => x.pathname.toLowerCase().split('/').includes(blog) || (x.searchParams.get('blogId') || '').toLowerCase() === blog;
+    return has(u) || (u.hostname === 'admin.blog.naver.com' && location.hostname === u.hostname && has(new URL(location.href)) && !u.searchParams.get('blogId')) ? u.href : '';
+  }
+  const btns = () => [...document.querySelectorAll('a,button,[role=button],[role=menuitem]')];
+  const MAN = '^(블로그)?관리(·?통계)?$', MY = '^내메뉴';
+  function near(a, rx) { for (let i = 0, p = a.parentElement; i < 5 && p; i++, p = p.parentElement) { const t = seenText(p, 160); if (t.length > 160) return false; if (new RegExp(rx).test(t)) return true; } return false; }
+  function targets({ menu, sect, by }) {        // 이름표로 메뉴 찾기. '블로그'처럼 흔한 이름은 카테고리 메뉴 옆이거나 주소로 확인될 때만
+    const all = btns(), name = a => short(a).replace(/(새창|열기|선택됨|N)$/, '') || norm(a.title), pick = x => all.filter(a => new RegExp(x).test(name(a)));
+    return { sub: pick(menu).filter(a => !by || (/카테고리/.test(name(a)) && !/추가/.test(name(a))) || /categor/i.test(a.getAttribute('href') || '') || near(a, by)), sect: pick(sect), man: pick(MAN), my: pick(MY) };
+  }
+  const isAdmin = () => location.hostname === 'admin.blog.naver.com' || /admin/i.test(location.pathname);
+  function way(q) {
+    const t = targets(q), url = x => x.filter(a => a.tagName === 'A').map(a => mine(a, q.blog)).find(u => u && new URL(u).pathname.toLowerCase() !== '/' + q.blog) || '', can = x => x.some(onScreen);
+    return { admin: isAdmin(), write: /write|PostWriteForm/i.test(location.href), sub: url(t.sub), subPress: can(t.sub), sect: url(t.sect), sectPress: can(t.sect), manage: url(t.man), managePress: can(t.man), my: can(t.my) };
+  }
+  function goMenu({ what, ...q }) { const e = targets(q)[what].find(onScreen); if (!e) return { s: 'none' }; press(e); return { s: 'ok' }; }   // 메뉴만 누른다. 확인·적용·발행은 press 가 막는다
+  function showWay(q) { const t = targets(q), e = [...t.sub, ...(isAdmin() ? t.sect : [...t.man, ...t.my])].find(onScreen); if (e) glow(e); return { s: e ? 'ok' : 'none' }; }
+
+  /* 사용자가 직접 누른 것을 알아채기. 무엇을 눌렀는지만 도우미에 알린다 */
+  const OK = /(저장|반영|수정|적용|변경|등록|업로드|예약|발행)(이|을|를|가)?(정상적으로|성공적으로)?(완료|되었|됐|했습니다|하였)/;
+  const said = () => (seenText(document.body, 6000).match(new RegExp(OK, 'g')) || []).length;
+  const eyes = {};
+  function watch({ rx, tag }) {
+    if (eyes[tag]) return { s: 'ok' }; const re = new RegExp(rx), base = said();
+    eyes[tag] = { base };
+    document.addEventListener('click', ev => {
+      if (!ev.isTrusted) return; const e = ev.target.closest?.('button,a,[role=button],input,label'); if (!e || !re.test(short(e) || norm(e.value))) return;
+      let p = e.parentElement, n = ''; for (let i = 0; i < 5 && p && !/프로필|커버|표지/.test(n); i++, p = p.parentElement) n = seenText(p, 200);
+      eyes[tag].base = said(); eyes[tag].hit = true; try { chrome.runtime.sendMessage({ nvHit: tag, near: n.slice(0, 200) }); } catch (_) {}
+    }, true);
+    return { s: 'ok' };
+  }
+  let filled = false;                            // 이 문서에 우리가 값을 넣었는지. 새로 열린 문서면 false
+  const saidNew = ({ tag }) => ({ done: !!eyes[tag]?.hit && said() > eyes[tag].base });
+  function saved({ id, want = {}, names = [], spot = {} }) {
+    const same = id === 'cats' ? names.every(n => leaves().some(e => short(e) === norm(n))) : id === 'title' ? labelled('영역높이|높이', TEXT)?.value === '400' && !labelled('블로그제목', 'input[type=checkbox]')?.checked
+      : Object.entries(want).every(([rx, l]) => { const e = labelled(rx, TEXT, spot[rx]); return e && l.some(t => norm(t) === norm(e.value)); });
+    return { said: !!eyes.save?.hit && said() > eyes.save.base, fresh: !filled && document.readyState === 'complete', same: !!same };
+  }
+  const posted = ({ title }) => ({ s: norm(document.body.textContent).includes(norm(title)) || norm(document.title).includes(norm(title)) ? 'ok' : 'none' });
   // AI 활용 설정은 바꾸지 않고, 눈에 띄게만 한다
   function markAi() {
     const l = [...document.querySelectorAll('label,span,p,div,strong,button,dt,h3,h4')].filter(e => vis(e) && /AI\s*활용/i.test(e.textContent) && norm(e.textContent).length <= 40);
@@ -344,7 +406,7 @@
       stop();
       const e = ev.target.closest(EDIT + ',input,p') || ev.target, o = e.style.outline;
       e.style.outline = '3px solid #16a34a'; setTimeout(() => { e.style.outline = o; }, 1500);
-      chrome.runtime.sendMessage({ nvPicked: key, spot: { path: pathOf(e), tag: e.tagName, name: norm(words(e)[0]) } });
+      chrome.runtime.sendMessage({ nvPicked: key, spot: { at: here(), path: pathOf(e), tag: e.tagName, name: norm(words(e)[0]) } });
     };
     document.addEventListener('pointerdown', on, true);
     stop = () => { document.removeEventListener('pointerdown', on, true); stop = null; };
@@ -354,6 +416,6 @@
     popup: [...document.querySelectorAll('[class*=popup],[role=dialog],[class*=layer]')].some(e => vis(e) && /작성\s*중인\s*글/.test(e.textContent)),
     title: !!find('title', spots.title), body: !!find('body', spots.body), desc: !!find('desc', spots.desc), layer: !!layer(), video: !!find('video', spots.video)
   });
-  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, addCats, siteProbe, category, markAi, put, putVideo, putImage, pick, unpick: () => { stop?.(); return {}; } };
+  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, category, markAi, put, putVideo, putImage, pick, unpick: () => { stop?.(); return {}; } };
   globalThis.__nv = (cmd, a) => C[cmd](a || {});
 })();

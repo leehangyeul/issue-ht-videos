@@ -18,7 +18,7 @@ const text = (it, k) => S.mode === 'site' ? it.f[k].text : S.mode === 'blog' ? (
   : k === 'cat' ? '정치, 시사, 뉴스처럼 맞는 이름이 있으면 골라요.' : k === 'place' ? it.place || '한 장소를 다룬 영상이 아니라서 비워 둬요.' : k === 'link' ? it.link || '이어 줄 블로그 글이 없어서 비워 둬요.'
   : it.nct ? it.nct + '\n\n' + it.ncd : it.ncd;   // 클립은 제목 칸이 없어 첫 줄에 넣는다
 const CATS = it => S.mode === 'blog' ? [venue(it) + '점', venue(it)] : [...(it.cat ? [].concat(it.cat) : []), '정치', '시사', '뉴스', '이슈', '사회'];
-const say = (t, warn) => { $('say').textContent = t; $('say').className = warn ? 'warn' : ''; };
+const say = (t, warn, big) => { $('say').textContent = t; $('say').className = (warn ? 'warn' : '') + (big ? ' big' : ''); };
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const toHtml = s => s.split('\n').map(l => `<p>${/^\[.+\]$/.test(l) ? `<b>${esc(l.slice(1, -1))}</b>` : esc(l) || '<br>'}</p>`).join('');
 const plain = s => s.replace(/^\[(.+)\]$/gm, '$1');
@@ -59,23 +59,25 @@ const loadSite = async () => { S.site = await (await fetch('site.json')).json();
 
 /* ---------- 화면 ---------- */
 function draw() {
-  const m = S.mode, it = item();
+  const m = S.mode;
   for (const n of ['blog', 'clip', 'site']) $('n-' + n).setAttribute('aria-pressed', n === m);
   sum();
-  $('ll').textContent = { blog: '다음에 올릴 글', clip: '올릴 영상', site: '꾸밀 화면' }[m];
-  $('list').replaceChildren(...S[m].map(x => {
+  $('ll').textContent = { blog: '다음에 올릴 글', clip: '올릴 영상', site: '꾸미기 순서' }[m];
+  const left = S[m].filter(x => m === 'site' || (!S.done[m + x.id] && !(m === 'blog' && over(x)))), it = left.find(x => x.id === S.sel[m]) || null; if (!it) S.sel[m] = '';
+  $('list').replaceChildren(...left.map(x => {
     if (m === 'site') return el('option', { value: x.id, textContent: x.name + (S.done[m + x.id] ? ' ✓ 했어요' : '') });
-    const tail = S.done[m + x.id] ? ' ✓ 올림' : m === 'blog' ? (over(x) ? ' (지난 행사)' : when(x) ? ` · ${when(x)} 예약` : ' · 바로 발행') : x.open ? '' : x.at ? ` (유튜브 ${md(x.day)} ${x.at.slice(11, 16)} 공개)` : ` (${md(x.day)}부터)`;
+    const tail = m === 'blog' ? (when(x) ? ` · ${when(x)} 예약` : ' · 바로 발행') : x.open ? '' : x.at ? ` (유튜브 ${md(x.day)} ${x.at.slice(11, 16)} 공개)` : ` (${md(x.day)}부터)`;
     return el('option', { value: x.id, textContent: (m === 'blog' ? x.label : `${md(x.day)} ${x.name}`) + tail, disabled: m === 'clip' && !x.open });
   }));
   $('list').value = S.sel[m] || '';
-  $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '이 화면 채우기' }[m];
-  $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = '';
+  $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '꾸미기 시작' }[m];
+  $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step);
+  const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('done').className = m !== 'site' && S.full ? 'hot' : '';
   if (!it) return;
   if (m === 'blog') $('note').textContent = over(it) ? '이미 끝난 대회예요. 올리지 마세요.' : when(it) ? `${when(it)}로 예약해요 (대회 하루 전)` : `예약할 시간이 지나서 바로 발행해요${it.event === today() ? ' (대회가 오늘이에요)' : ''}.`;
   if (m === 'site') $('note').textContent = it.path;
   if (m === 'clip') $('note').textContent = (it.unsure ? '유튜브에 공개됐는지 먼저 확인해 주세요. ' : '') + '클립에 이미 있는 영상인지는 제가 알 수 없어요.';
-  $('done').textContent = m === 'site' ? (S.done[m + it.id] ? '표시 지우기' : '했어요, 다음 화면 보기') : S.done[m + it.id] ? '올림 표시 지우기' : '올렸어요, 다음 것 보기';
+  $('done').textContent = m === 'site' ? (S.done[m + it.id] ? '표시 지우기' : '했어요, 다음 화면 보기') : '올렸어요';
   $('rows').replaceChildren(...keys().map(([k, name]) => {
     const st = S.st[k] || {}, F = m === 'site' ? it.f[k] : null, file = k === 'poster' || k === 'video' || F?.kind === 'pic', box = el('div', { className: 'r' });
     box.append(el('div', { className: 'h' }, el('b', {}, name), el('span', { className: 'st ' + (st.c || '') }, st.t || '')));
@@ -95,16 +97,15 @@ function draw() {
     box.append(b); return box;
   }));
 }
-// 맨 위 한 줄: '올렸어요'로 표시된 것과 아직 남은 것
+// 접힌 '올린 것 보기': 목록에서 뺀 것과 되돌리기
 function sum() {
-  const part = (m, name, label) => {
-    if (!S[m].length) return null;
-    const up = S[m].filter(x => S.done[m + x.id]), left = S[m].filter(x => !S.done[m + x.id] && (m === 'blog' ? !over(x) : x.open));
-    return { t: `${name} 올림 ${up.length}, 남음 ${left.length}`, l: [`${name} 올림: ${up.map(label).join(', ') || '없음'}`, `${name} 남음: ${left.map(label).join(', ') || '없음'}`] };
-  };
-  const p = [part('blog', '블로그', x => x.label), part('clip', '클립', x => `${md(x.day)} ${x.name}`)].filter(Boolean);
-  $('sumt').textContent = p.map(x => x.t).join(' · ');
-  $('suml').replaceChildren(...p.flatMap(x => x.l).map(t => el('p', {}, t)), el('p', {}, "'올렸어요'를 누른 것만 올림으로 세요."));
+  const m = S.mode, up = m === 'site' ? [] : S[m].filter(x => S.done[m + x.id]), old = m === 'blog' ? S.blog.filter(x => !S.done['blog' + x.id] && over(x)) : [];
+  $('sum').hidden = !up.length && !old.length; $('sumt').textContent = `올린 것 보기 (${up.length})`;
+  $('suml').replaceChildren(...up.map(x => el('p', {}, `${m === 'blog' ? x.label : `${md(x.day)} ${x.name}`} · ${S.done[m + x.id] === 'book' ? '예약함' : '올림'} `, el('button', { onclick: () => { delete S.done[m + x.id]; S.sel[m] = x.id; S.st = {}; S.full = 0; save(); say(''); draw(); } }, '되돌리기'))),
+    ...old.map(x => el('p', {}, `${x.label} · 지난 대회`)));
+}
+function doneNow(m, it, how, msg) {           // 올린 것으로 바꾸고 목록에서 뺀다
+  S.done[m + it.id] = how; S.full = 0; if (S.sel[m] === it.id) S.sel[m] = first(m); save(); if (S.mode !== m) return; S.st = {}; draw(); say(msg);
 }
 const src = it => it.blob || it.poster || it.url;
 const mark = (k, t, c) => { S.st[k] = { t, c }; draw(); };
@@ -156,10 +157,10 @@ async function start() {
   if (S.run) { S.run = 0; say('멈췄어요.'); draw(); return; }
   const it = item(), m = S.mode;
   if (m === 'blog' && over(it)) { say('이미 끝난 대회라 아무것도 채우지 않았어요.', true); return; }
-  const me = S.run = Date.now(); S.st = {}; draw();
+  const me = S.run = Date.now(); S.st = {}; S.full = 0; draw();
   try { m === 'site' ? await doSite(it, me) : m === 'blog' ? await doBlog(it, me) : await doClip(it, me); }
   catch (e) { if (S.run === me) say('여는 중에 문제가 생겼어요. 다시 눌러 주세요.', true); }
-  if (S.run === me) { S.run = 0; draw(); }
+  S.step = ''; if (S.run === me) S.run = 0; draw();
 }
 async function hold(me, need, msg, ms = 180000) {   // 필요한 칸이 보일 때까지 기다리기
   const end = Date.now() + ms;
@@ -204,19 +205,30 @@ async function doBlog(it, me) {
   const cat = await setCat(it, w.layer), book = booked(it), k = new Date(+slot(it) + 9 * 36e5);   // 예약할지 바로 낼지는 지금 시각으로 다시 본다
   const r = await call('schedule', { book, y: k.getUTCFullYear(), m: k.getUTCMonth() + 1, d: k.getUTCDate(), h: 18, mi: 0 }, w.layer);
   if (S.run !== me) return;
-  const ok = r.s === 'ok', t = text(it, 'time');
+  const ok = r.s === 'ok', t = text(it, 'time'); S.full = book && ok ? 'book' : 1;
   mark('time', ok ? `${t}으로 맞췄어요` : `직접 맞춰 주세요: ${(r.miss || ['발행 시간']).join(', ')}`, ok ? 'ok' : 'bad');
   const todo = [cat ? '' : `카테고리는 ${venue(it)}점으로`, ok ? '' : `시간은 ${t}으로`].filter(Boolean);
-  say(todo.length ? `${todo.join(', ')} 직접 골라 주세요. 그다음 맨 아래 '발행'을 누르세요.` : `${venue(it)}점, ${t}으로 맞췄어요. 확인하고 맨 아래 '발행'을 직접 누르세요.${book ? " 그다음 여기서 '올렸어요'를 눌러 주세요." : ''}`, !!todo.length);
+  say(todo.length ? `${todo.join(', ')} 직접 골라 주세요. 그다음 맨 아래 '발행'을 누르세요.` : `${venue(it)}점, ${t}으로 맞췄어요. 확인하고 맨 아래 '발행'을 직접 누르세요.`, !!todo.length);
 }
-async function published(it, me) {                 // 바로 발행한 글이 열리면 '올림'으로 표시
-  const tab = S.tab, end = Date.now() + 36e5; if (tab === S.prac) return;
+async function published(it, me) {             // gyeul님이 발행을 누른 뒤, 이 탭에서 올라간 글이 보이면 목록에서 뺀다
+  const tab = S.tab, end = Date.now() + 36e5; if (tab === S.prac) return; S.hit = {}; let asked = 0;
   while (Date.now() < end && !S.done['blog' + it.id]) {
-    await wait(2000); const t = await chrome.tabs.get(tab).catch(() => null); if (!t) return;
-    if (/^https:\/\/blog\.naver\.com\/.*(\/\d{9,}|logNo=\d+)/.test(t.url || '')) {
-      S.done['blog' + it.id] = 1; save(); if (S.run === me) S.run = 0; if (S.run || S.mode !== 'blog') return;
-      S.sel.blog = first('blog'); S.st = {}; draw(); say('올라갔어요. 다음 글을 준비해 뒀어요.'); return;
-    }
+    await wait(1500); const t = await chrome.tabs.get(tab).catch(() => null); if (!t) return;
+    const url = t.url || '', away = /^https:\/\/blog\.naver\.com\//.test(url) && !/write|PostWriteForm/i.test(url), h = S.hit?.pub;
+    if (!away) { await inTab(t, 'watch', { rx: '^발행$', tag: 'pub' }); continue; }
+    const end2 = () => { if (S.run === me) S.run = 0; };
+    if (/(\/\d{9,}|logNo=\d+)/.test(url) && (await inTab(t, 'posted', { title: it.title })).some(x => x.result.s === 'ok')) { end2(); return doneNow('blog', it, 1, '올라갔어요. 목록에서 뺐어요.'); }
+    if (h && S.full === 'book' && t.status === 'complete') { end2(); return doneNow('blog', it, 'book', "예약함으로 옮겼어요. 혹시 예약이 안 됐으면 '올린 것 보기'에서 되돌리세요."); }
+    if (h && !asked && Date.now() - h.at > 9000) { asked = 1; end2(); S.full = S.full || 1; draw(); say("올라간 글을 제가 확인하지 못했어요. 올라갔으면 '올렸어요'를 눌러 주세요.", true, true); }
+  }
+}
+async function clipped(it, me) {               // 등록을 누른 뒤 완료 표시가 보이면 목록에서 뺀다
+  const tab = S.tab, end = Date.now() + 18e5; if (tab === S.prac) return; S.hit = {}; let asked = 0;
+  while (Date.now() < end && !S.done['clip' + it.id] && item() === it) {
+    await wait(1200); const t = await chrome.tabs.get(tab).catch(() => null); if (!t) return;
+    await inTab(t, 'watch', { rx: '^등록(하기)?$', tag: 'reg' }); const h = S.hit?.reg; if (!h) continue;
+    if ((await inTab(t, 'saidNew', { tag: 'reg' })).some(x => x.result.done)) return doneNow('clip', it, 1, '등록됐어요. 목록에서 뺐어요.');
+    if (!asked && Date.now() - h.at > 8000) { asked = 1; say("등록이 끝났는지 제가 확인하지 못했어요. 올라갔으면 '올렸어요'를 눌러 주세요.", true, true); }
   }
 }
 async function doClip(it, me) {
@@ -240,6 +252,7 @@ async function doClip(it, me) {
     const r = await call('seek', { rx, text: it[k], spot: spots()[k] }, l.desc);
     mark(k, r.s === 'ok' ? '찾을 말을 넣었어요. 목록에서 골라 주세요' : '칸을 못 찾았어요', 'bad');
   }
+  S.full = 1; clipped(it, me);
   const ai = await call('markAi', {}, l.desc), b = bad(KEYS.clip);
   const last = ai.on === true ? "확인하고 등록을 직접 눌러 주세요." : ai.found ? "주황 테두리의 'AI 활용'을 켜고 등록을 직접 눌러 주세요." : "'AI 활용' 설정을 찾아 켜고 등록을 직접 눌러 주세요.";
   const mine = b.filter(n => n !== '영상' && n !== '설명');
@@ -258,15 +271,35 @@ async function setCat(it, frame) {
 /* ---------- 블로그 꾸미기 ---------- */
 const picFile = async F => { const r = await fetch(F.pic); return { b64: await b64(await r.blob()), name: F.file, type: 'image/jpeg' }; };
 async function savePic(F) { const a = el('a', { href: F.pic, download: F.file }); document.body.append(a); a.click(); a.remove(); }
-async function siteLook(fields) {             // 관리 화면은 새 탭이나 작은 창으로 열리기도 해서 네이버 블로그 탭을 모두 본다
-  const tabs = S.prac && (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id === S.prac ? [{ id: S.prac }] : (await chrome.tabs.query({ url: NAVER })).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
-  const at = {};
-  for (const t of tabs) {
-    S.tab = t.id; let l; try { l = await frames('siteProbe', { fields }); } catch (_) { continue; }
-    for (const x of l) for (const k in x.result || {}) if (x.result[k]) at[k] ??= { tab: t.id, frame: x.frameId };
-  }
-  return at;
+async function siteTabs() {
+  const [a] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (S.prac && a?.id === S.prac) return [a];
+  const rank = t => t.id === S.adm ? 2 : t.id === a?.id ? 1 : 0;
+  return (await chrome.tabs.query({ url: NAVER })).sort((x, y) => rank(y) - rank(x) || (y.lastAccessed || 0) - (x.lastAccessed || 0));
 }
+const inTab = async (t, cmd, a) => { S.tab = t.id; try { return (await frames(cmd, a)).filter(x => x.result); } catch (_) { return []; } };
+async function siteLook(id, fields) {         // 관리 화면은 새 탭이나 작은 창으로 열리기도 해서 네이버 블로그 탭을 모두 본다. 글쓰기 화면은 뺀다
+  for (const t of await siteTabs()) {
+    if (/write|PostWriteForm/i.test(t.url || '')) continue;
+    for (const x of await inTab(t, 'siteProbe', { id, fields })) if (x.result.ok) return Object.fromEntries(Object.keys(x.result.have).filter(k => x.result.have[k]).map(k => [k, { tab: t.id, frame: x.frameId }]));
+  }
+  return null;
+}
+const q = it => ({ blog: 'allin_xx', menu: it.menu, sect: it.sect, by: it.by });
+async function siteWay(it) {                  // 지금 화면이 어디인지와, 화면에 실제로 있는 다음 길
+  const w = { kind: '', hops: [] };
+  for (const t of await siteTabs()) {
+    const l = await inTab(t, 'way', q(it)); if (!l.length) continue;
+    const admin = l.some(x => x.result.admin);
+    if (admin) w.kind = 'admin'; else w.kind ||= l.some(x => x.result.write) ? 'write' : 'blog';
+    const add = (what, k) => { const u = l.find(x => x.result[k]), p = l.find(x => x.result[k + 'Press']); if (u) w.hops.push({ what, url: u.result[k] }); else if (p) w.hops.push({ what, tab: t, frame: p.frameId }); };
+    if (admin) { add('sub', 'sub'); add('sect', 'sect'); }
+    else { add('man', 'manage'); const m = l.find(x => x.result.my); if (m && !l.some(x => x.result.manage || x.result.managePress)) w.hops.push({ what: 'my', tab: t, frame: m.frameId }); }
+  }
+  return w;
+}
+const guide = (it, k) => k === 'admin' ? `지금은 블로그 관리 화면이에요. ${it.steps} 누르세요. 열리면 바로 채워요.`
+  : `${k === 'write' ? '지금은 글쓰기 화면이에요.' : k === 'blog' ? '지금은 블로그 첫 화면이에요.' : '네이버에 로그인해 주세요. 로그인하면 이어서 해요.'} ${k ? "여기에는 채울 칸이 없어요. 블로그 오른쪽 위 '내 메뉴'에서 '관리'를 누르세요." : ''}`;
 const on = (p, cmd, a) => { S.tab = p.tab; return call(cmd, a, p.frame); };
 const ask = it => Object.fromEntries(Object.entries(it.f).map(([k, f]) => [k, { kind: f.kind, rx: f.rx, spot: spots()[k] }]));
 async function putSite(k, F, p) {
@@ -275,22 +308,73 @@ async function putSite(k, F, p) {
   else if (F.kind === 'opts') { const r = await on(p, 'titleOpts', {}); mark(k, r.s === 'ok' ? '맞췄어요' : `직접 맞춰 주세요: ${(r.miss || []).join(', ')}`, r.s === 'ok' ? 'ok' : 'bad'); }
   else { const r = await on(p, 'addCats', { names: F.names }); mark(k, r.s === 'ok' ? (r.made.length ? `${r.made.join(', ')}을 만들었어요` : '이미 다 있어요') : `${(r.left || F.names).join(', ')}은 '카테고리 추가'를 눌러 직접 넣어 주세요`, r.s === 'ok' ? 'ok' : 'bad'); }
 }
-async function doSite(it, me) {
-  let at = await siteLook(ask(it));
-  if (!Object.keys(at).length && !S.prac && !(await chrome.tabs.query({ url: NAVER })).length) await chrome.tabs.create({ url: HOME });
-  const end = Date.now() + 6e5;
-  while (S.run === me && !Object.keys(at).length && Date.now() < end) { say(`네이버에서 ${it.path} 화면을 열어 주세요. 열리면 바로 채워요.`); await wait(1500); at = await siteLook(ask(it)); }
-  if (S.run !== me) return;
-  await wait(800); at = { ...at, ...await siteLook(ask(it)) }; say('채우는 중이에요.');
-  for (const [k, F] of Object.entries(it.f)) {
-    if (at[k]) await putSite(k, F, at[k]);
-    else mark(k, F.kind === 'pic' ? "네이버에서 사진 '등록'을 눌러 창을 연 뒤 '지금 화면에 넣기'를 눌러 주세요" : '칸을 못 찾았어요', 'bad');
+const alive = id => id ? chrome.tabs.get(id).catch(() => null) : null;
+async function openSite(it, me) {             // 화면에 있는 메뉴를 따라가 그 관리 화면을 연다. 쓰던 탭은 건드리지 않는다
+  let at = await siteLook(it.id, ask(it)); const been = new Set(), end = Date.now() + 1.8e6; let last = 0;
+  if (!at && !S.prac && !(await chrome.tabs.query({ url: NAVER })).length) { S.adm = (await chrome.tabs.create({ url: HOME })).id; last = Date.now(); }
+  while (S.run === me && !at && Date.now() < end) {
+    const w = await siteWay(it), idle = Date.now() - last, own = await alive(S.adm);
+    const hop = ['sub', 'sect', 'man', 'my'].map(x => w.hops.find(h => h.what === x && !been.has(x + (h.url || '')))).find(h => h && (h.what === 'sub' || idle > 2500));
+    if (hop && !(hop.what !== 'sub' && been.has('sub!'))) {
+      say(`${it.name.slice(3)} 화면을 여는 중이에요.`);
+      if (hop.url) {
+        been.add(hop.what + hop.url); if (hop.what === 'sub') been.add('sub!');
+        if (own) await chrome.tabs.update(own.id, { url: hop.url, active: true }); else S.adm = (await chrome.tabs.create({ url: hop.url })).id;
+      } else if (w.kind === 'admin' && hop.tab.id !== S.adm && hop.tab.url) S.adm = (await chrome.tabs.create({ url: hop.tab.url })).id;   // gyeul님이 열어 둔 관리 탭은 두고, 같은 화면을 새 탭에서 연다
+      else { been.add(hop.what); if (hop.what === 'sub') been.add('sub!'); await on({ tab: hop.tab.id, frame: hop.frame }, 'goMenu', { ...q(it), what: hop.what }); }
+      last = Date.now();
+    } else if (idle > 6000) { say(guide(it, w.kind), true, true); for (const t of (await siteTabs()).slice(0, 1)) await inTab(t, 'showWay', q(it)); }
+    await wait(1200); at = await siteLook(it.id, ask(it));
   }
+  if (S.run !== me) return null;
+  if (!at) { say(guide(it, (await siteWay(it)).kind), true, true); return null; }
+  await wait(800); return await siteLook(it.id, ask(it)) || at;
+}
+async function settle(it, me, at) {           // gyeul님이 네이버에서 저장할 때까지 기다린다. 저장이 보이거나 '다음'을 누르기 전에는 화면을 떠나지 않는다
+  const tab = Object.values(at)[0].tab, want = {}, spot = {}; S.hit = {}; S.next = 0; S.step = it.id;
+  for (const [k, F] of Object.entries(it.f)) if (F.kind === 'text') { want[F.rx] = F.texts || [F.text]; spot[F.rx] = spots()[k]; }
+  const names = Object.values(it.f).flatMap(F => F.names || []); draw();
   const b = bad(keys());
-  say(b.length ? `${b.join(', ')}만 손이 필요해요. 아래 주황 글씨를 봐 주세요. 다 됐으면 '${it.end}'을 직접 누르세요.` : `다 채웠어요. 확인하고 '${it.end}'을 직접 누르세요.`, !!b.length);
+  say(`${b.length ? `손이 필요한 것: ${b.join(', ')}. 아래 주황 글씨를 봐 주세요. 그다음 ` : '다 채웠어요. '}네이버의 '${it.end}'을 직접 누르세요. 저장되면 다음 화면으로 넘어가요.`, !!b.length, true);
+  let told1 = 0; const end = Date.now() + 1.8e6;
+  while (S.run === me && Date.now() < end) {
+    if (S.next) { S.step = ''; return true; }
+    if (!await alive(tab) && tab !== S.prac) { say(`네이버 화면이 닫혔어요. '${it.end}'을 누르셨으면 아래 버튼을 눌러 주세요.`, true, true); await wait(800); continue; }
+    await inTab({ id: tab }, 'watch', { rx: '^(확인|적용|저장)(하기)?$', tag: 'save' }); await inTab({ id: tab }, 'watch', { rx: '^(사진|이미지|파일)?(등록|변경|찾기|선택|찾아보기)(하기)?$', tag: 'pic' });
+    if (S.hit.pic) {                          // '등록' 창이 열리면 그 사진을 바로 넣는다
+      const n = S.hit.pic.near, k = Object.keys(it.f).filter(x => it.f[x].kind === 'pic' && S.st[x]?.c === 'bad').find((x, _, l) => l.length === 1 || new RegExp(it.f[x].rx).test(n));
+      const p = k && (await siteLook('', { [k]: { kind: 'pic', rx: it.f[k].rx, alone: true } }))?.[k];
+      if (p) { S.hit.pic = null; await putSite(k, { ...it.f[k], alone: true }, p); say(`사진을 넣었어요 (${it.f[k].name}). 작은 창의 '확인'을 누르고, 끝나면 네이버의 '${it.end}'을 누르세요.`, false, true); }
+      else if (Date.now() - S.hit.pic.at > 15000) S.hit.pic = null;
+    }
+    if (S.hit.save) {
+      const l = (await inTab({ id: tab }, 'saved', { id: it.id, want, names, spot })).map(x => x.result);
+      if (l.some(x => x.said || (x.fresh && x.same))) { S.step = ''; say('저장된 걸 확인했어요.'); return true; }
+      if (!told1 && Date.now() - S.hit.save.at > 5000) { told1 = 1; say(`저장됐는지 제가 확인하지 못했어요. '${it.end}'을 누르셨고 저장됐으면 아래 '다음'을 눌러 주세요.`, true, true); }
+    }
+    await wait(800);
+  }
+  return false;
+}
+async function doSite(it, me) {               // 한 번 누르면 세 화면을 차례로
+  say('화면을 찾는 중이에요.');
+  for (const x of S.site.slice(S.site.indexOf(it))) {
+    if (x !== it && S.done['site' + x.id]) continue;
+    S.sel.site = x.id; S.st = {}; draw();
+    const at = await openSite(x, me); if (!at) return;
+    say('채우는 중이에요.');
+    for (const [k, F] of Object.entries(x.f)) {
+      if (at[k]) { await putSite(k, F, at[k]); continue; }
+      if (F.kind === 'pic') await savePic(F);  // 파일 고르는 창이 바로 뜨는 화면이면 다운로드에서 고를 수 있게
+      mark(k, F.kind === 'pic' ? `네이버에서 ${F.name} '등록'을 누르세요. 창이 열리면 제가 넣어요. 파일 고르는 창이면 '${F.file}'을 고르세요` : '칸을 못 찾았어요', 'bad');
+    }
+    if (!await settle(x, me, at)) { S.step = ''; return; }
+    S.adm = Object.values(at)[0].tab; S.done['site' + x.id] = 1; save();
+  }
+  S.sel.site = S.site[0].id; S.st = {}; draw(); say('다 됐어요. 블로그를 열어 새 모습을 확인해 보세요.', false, true);
 }
 async function onePic(k) {
-  const it = item(), F = { ...it.f[k], alone: true }, p = (await siteLook({ [k]: { kind: 'pic', rx: F.rx, alone: true } }))[k];
+  const it = item(), F = { ...it.f[k], alone: true }, p = (await siteLook('', { [k]: { kind: 'pic', rx: F.rx, alone: true } }))?.[k];
   if (p) { await putSite(k, F, p); say(`사진을 확인하고 '${it.end}'을 직접 누르세요.`); return; }
   await savePic(F); mark(k, `파일 고르는 창에서 다운로드의 '${F.file}'을 골라 주세요`, 'bad'); say('사진을 PC에 저장해 뒀어요. 네이버의 파일 고르는 창에서 그 사진을 고르세요.', true);
 }
@@ -300,6 +384,7 @@ async function pick(k, name) {
   catch (_) { say('네이버 글쓰기 화면을 앞에 띄우고 다시 눌러 주세요.', true); }
 }
 chrome.runtime.onMessage.addListener((msg, from) => {
+  if (msg.nvHit) { (S.hit ??= {})[msg.nvHit] = { at: Date.now(), near: msg.near || '', tab: from.tab?.id }; return; }
   if (!msg.nvPicked) return;
   (async () => {
     const k = msg.nvPicked, it = item(), body = k === 'body'; if (!it) return;
@@ -314,17 +399,17 @@ chrome.runtime.onMessage.addListener((msg, from) => {
 });
 
 /* ---------- 버튼 ---------- */
-const first = m => (m === 'clip' && S.clip.find(x => x.id === '1226-1' && x.open && !S.done['clip' + x.id]) || S[m].find(x => !S.done[m + x.id] && (m === 'site' || (m === 'blog' ? !over(x) : x.open))) || S[m].find(x => m !== 'clip' || x.open))?.id;
+const first = m => (S[m].find(x => x.id === S.sel[m] && !S.done[m + x.id] && (m !== 'blog' || !over(x))) || m === 'clip' && S.clip.find(x => x.id === '1226-1' && x.open && !S.done['clip' + x.id]) || S[m].find(x => !S.done[m + x.id] && (m === 'site' || (m === 'blog' ? !over(x) : x.open))) || (m === 'site' ? S.site[0] : null))?.id || '';
 async function show(m) {
-  S.mode = m; S.st = {}; S.run = 0; say('');
+  S.mode = m; S.st = {}; S.run = 0; S.full = 0; S.step = ''; say('');
   try { if (m === 'clip') { say('영상 목록을 불러오는 중이에요.'); await loadClip(); say(''); } if (m === 'site' && !S.site.length) await loadSite(); }
   catch (_) { say('영상 목록을 못 불러왔어요. 잠시 뒤 클립을 다시 눌러 주세요.', true); }
-  S.sel[m] ??= first(m); if (S.mode === m) draw();
+  S.sel[m] = first(m); if (S.mode === m) draw();
 }
 $('n-blog').onclick = () => show('blog'); $('n-clip').onclick = () => show('clip'); $('n-site').onclick = () => show('site');
-$('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.run = 0; say(''); draw(); };
-$('go').onclick = start;
-$('done').onclick = () => { const k = S.mode + item().id; if (S.done[k]) delete S.done[k]; else { S.done[k] = 1; S.sel[S.mode] = first(S.mode); } save(); S.st = {}; say(''); draw(); };
+$('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.full = 0; S.step = ''; S.run = 0; say(''); draw(); };
+$('go').onclick = start; $('next').onclick = () => { S.next = 1; };
+$('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, m === 'blog' && S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
 $('prac').onclick = async () => { S.prac = (await chrome.tabs.create({ url: 'practice.html' })).id; say('연습 화면이에요. 위 초록 버튼을 눌러 보세요. 아무것도 올라가지 않아요.'); };
 $('fposter').onchange = e => { const f = e.target.files[0]; if (!f) return; const it = item(); it.blob = f; it.src = null; it.file = f.name; e.target.value = ''; draw(); };
 $('load').onclick = () => $('fload').click();
@@ -353,5 +438,4 @@ setInterval(fresh, 4000);
   const o = await chrome.storage.local.get(['done', 'spots', 'last']); S.done = o.done || {}; S.spots = o.spots || {}; await loadBlog();
   const back = o.last && Date.now() - o.last.at < 6e5 ? o.last : null; if (back) S.sel = { ...back.sel };
   await show(back?.mode || 'blog');
-  if (!item() && S[S.mode].length) { S.sel[S.mode] = first(S.mode); draw(); }
 })();
