@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>네이버 올리기 도우미</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141614);--ink:light-dark(#171a17,#eef1ee);--sub:light-dark(#5a625b,#a9b2aa);--card:light-dark(#f1f4f1,#212521);--line:light-dark(#d5dbd5,#3a403a);--g:light-dark(#15803d,#4ade80);--gi:light-dark(#fff,#0b2413);--warn:light-dark(#9a3412,#fdba74)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 12px;font-weight:700}
+:is(button,select):focus-visible{outline:3px solid var(--g);outline-offset:2px}
+nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label{font-weight:700;display:block;margin-bottom:4px}select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px}
+#go{width:100%;min-height:56px;margin:12px 0 8px;font-size:18px;background:var(--g);color:var(--gi);border:0}#go:disabled{opacity:.55}
+#say{margin:8px 0;padding:10px 12px;border-radius:8px;background:var(--card);font-weight:700}#say:empty{display:none}#say.warn{color:var(--warn)}
+.r{border-top:1px solid var(--line);padding:12px 0}.h{display:flex;justify-content:space-between;gap:8px}.h b{font-size:16px}.st{color:var(--sub);font-weight:700}.st.ok{color:var(--g)}.st.bad{color:var(--warn)}
+.t{white-space:pre-wrap;max-height:96px;overflow:auto;margin:6px 0 8px;color:var(--sub);font-size:14px}.b{display:flex;gap:6px;flex-wrap:wrap}img,video{max-width:140px;max-height:190px;display:block;margin:6px 0 8px;border-radius:6px}
+details{margin-bottom:14px;color:var(--sub);font-size:14px}summary{cursor:pointer;font-weight:700}details p{margin:6px 0}#note{display:block;margin-top:6px;color:var(--ink);font-weight:700}small,.foot{color:var(--sub);font-size:13px}.foot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+</style></head><body>
+<nav><button id="n-blog">블로그</button><button id="n-clip">클립</button><button id="n-site">꾸미기</button></nav>
+<details id="sum"><summary id="sumt"></summary><div id="suml"></div></details>
+<label for="list" id="ll"></label><select id="list"></select><small id="note"></small>
+<button id="go"></button><p id="say" role="status"></p><div id="rows"></div>
+<button id="done" style="width:100%;margin-bottom:14px"></button>
+<div class="foot"><span>로그인, 발행, 등록, 확인은 직접 누르세요. 이 도우미는 누르지 않아요.</span>
+<span class="b"><button id="prac">연습 화면</button><button id="load">새 글 불러오기</button></span></div>
+<input type="file" id="fposter" accept="image/*" hidden><input type="file" id="fload" accept=".json" hidden>
+<script src="panel.js"></script></body></html>
