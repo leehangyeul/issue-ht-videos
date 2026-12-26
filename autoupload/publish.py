@@ -51,6 +51,22 @@ def record(entry):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+def already_uploaded(platform, project, upload_id):
+    """같은 upload_id로 이미 올라간 기록이 있으면 True (두 번 올리기 막기)."""
+    if not upload_id or not os.path.isfile(LOG):
+        return False
+    with open(LOG, encoding="utf-8") as f:
+        for line in f:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if (e.get("platform") == platform and e.get("upload_id") == upload_id
+                    and "error" not in e and project in (e.get("channel"), e.get("account"))):
+                return True
+    return False
+
+
 def youtube_upload(dest):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -76,6 +92,8 @@ def youtube_upload(dest):
         raise SystemExit(f"accounts.json에 채널 ID가 비어 있어 멈췄어요. 이 토큰은 '{got_title}' ({got_id}) 채널이에요. 맞으면 이 ID를 적어 주세요.")
     if got_id != want:
         raise SystemExit(f"다른 채널이 연결돼 있어 멈췄어요: 토큰은 '{got_title}', 정해진 곳은 '{dest['label']}'")
+    if already_uploaded("youtube", dest["project"], env("UPLOAD_ID")):
+        raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 유튜브에 올라갔어요. 두 번 올리지 않아요.")
     if env("DRY_RUN") == "true":
         print(f"[미리 보기] 유튜브 '{got_title}' 확인됨, 올리지 않음")
         return
@@ -120,6 +138,8 @@ def youtube_upload(dest):
 
 
 def instagram_reel(dest):
+    if already_uploaded("instagram", dest["project"], env("UPLOAD_ID")):
+        raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 인스타에 올라갔어요. 두 번 올리지 않아요.")
     token = env("IG_TOKEN")
     if not token:
         raise SystemExit("인스타 연결 허락(토큰)이 GitHub Secrets에 없어요: IG_TOKEN_" + dest["project"])
