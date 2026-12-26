@@ -1,8 +1,8 @@
 // 네이버 화면 안에서 도는 부분. 사용자가 도우미의 버튼을 눌렀을 때만 들어가고, 글 칸과 파일 칸만 다룬다.
 // 로그인, 발행, 등록, 저장, 확인, 적용 버튼은 누르지 않는다(press 가 막는다). 비밀번호 칸과 쿠키는 읽지 않는다.
 (() => {
-  if (globalThis.__nvV === '1.4') return;
-  globalThis.__nvV = '1.4';
+  if (globalThis.__nvV === '1.5') return;
+  globalThis.__nvV = '1.5';
   const norm = s => (s || '').replace(/[\s\u200b\ufeff\u00a0]+/g, '');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 6 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -74,6 +74,10 @@
   };
   // 본문 안의 포스터와, 그 포스터 아래에 있는 글 칸
   const bodyImgs = () => [...document.querySelectorAll('.se-main-container img,.se-main-container .se-image')].filter(x => !inTitle(x));
+  const pictures = () => { const c = [...document.querySelectorAll('.se-main-container .se-image')].filter(x => !inTitle(x)); return c.length ? c : bodyImgs(); };   // 본문 그림 칸, 한 장에 하나
+  const imgOf = x => x.tagName === 'IMG' ? x : x.querySelector('img');
+  const wide = x => { const i = x && imgOf(x); if (!i) return false; const w = i.naturalWidth || i.getBoundingClientRect().width, h = i.naturalHeight || i.getBoundingClientRect().height; return w > h * 1.3; };
+  const named = (x, name) => { const i = imgOf(x); let u = i?.src || ''; try { u = decodeURIComponent(u); } catch (_) {} return !!name && u.includes(name.replace(/\.\w+$/, '')); };
   const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   function under() {
     const im = bodyImgs().pop(); if (!im) return null;
@@ -81,16 +85,16 @@
   }
   const check = ({ text, spot }) => {
     const n = read('body', spot), w = norm(text);
-    return { text: !n ? 'empty' : n.includes(w.slice(0, 40)) && n.includes(w.slice(-20)) ? 'mine' : 'other', image: bodyImgs().length > 0 };
+    return { text: !n ? 'empty' : n.includes(w.slice(0, 40)) && n.includes(w.slice(-20)) ? 'mine' : 'other', image: pictures().length };
   };
   async function until(f, ms) { const end = Date.now() + ms; for (;;) { if (f()) return true; if (Date.now() > end) return false; await wait(150); } }
 
-  function caret(e) {                       // 글 칸 끝에 커서 두기
+  function caret(e, start) {                // 글 칸 끝(또는 맨 앞)에 커서 두기
     e.scrollIntoView?.({ block: 'center' });
-    const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.right - 4, clientY: r.bottom - Math.min(8, r.height / 2) };
+    const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, button: 0, clientX: start ? r.left + 1 : r.right - 4, clientY: start ? r.top + 2 : r.bottom - Math.min(8, r.height / 2) };
     e.dispatchEvent(new MouseEvent('mousedown', o));
     (e.closest('[contenteditable]') || e).focus?.();
-    try { const g = document.createRange(), s = getSelection(); g.selectNodeContents(e); g.collapse(false); s.removeAllRanges(); s.addRange(g); } catch (_) {}
+    try { const g = document.createRange(), s = getSelection(); g.selectNodeContents(e); g.collapse(!!start); s.removeAllRanges(); s.addRange(g); } catch (_) {}
     e.dispatchEvent(new MouseEvent('mouseup', o)); e.dispatchEvent(new MouseEvent('click', o));
   }
   function typing(e) {                      // 편집기가 실제로 글을 받는 곳 (안쪽 입력 창 포함)
@@ -328,7 +332,7 @@
   const isAdmin = () => location.hostname === 'admin.blog.naver.com' || /admin/i.test(location.pathname);
   function way(q) {
     const t = targets(q), url = x => x.filter(a => a.tagName === 'A').map(a => mine(a, q.blog)).find(u => u && new URL(u).pathname.toLowerCase() !== '/' + q.blog) || '', can = x => x.some(onScreen);
-    return { admin: isAdmin(), write: /write|PostWriteForm/i.test(location.href), sub: url(t.sub), subPress: can(t.sub), sect: url(t.sect), sectPress: can(t.sect), manage: url(t.man), managePress: can(t.man), my: can(t.my) };
+    return { admin: isAdmin(), write: /write|PostWriteForm|postupdate|PostUpdateForm/i.test(location.href), sub: url(t.sub), subPress: can(t.sub), sect: url(t.sect), sectPress: can(t.sect), manage: url(t.man), managePress: can(t.man), my: can(t.my) };
   }
   function goMenu({ what, ...q }) { const e = targets(q)[what].find(onScreen); if (!e) return { s: 'none' }; press(e); return { s: 'ok' }; }   // 메뉴만 누른다. 확인·적용·발행은 press 가 막는다
   function showWay(q) { const t = targets(q), e = [...t.sub, ...(isAdmin() ? t.sect : [...t.man, ...t.my])].find(onScreen); if (e) glow(e); return { s: e ? 'ok' : 'none' }; }
@@ -365,8 +369,8 @@
     return { found: true, on: c ? c.checked === true || c.getAttribute('aria-checked') === 'true' : null };
   }
   // 포스터가 글보다 먼저 있는지
-  const order = () => {
-    const im = bodyImgs()[0], p = SE.body.flatMap(s => [...document.querySelectorAll(s)]).find(e => !inTitle(e) && !e.closest('.se-image,[class*=caption]') && norm(e.textContent));
+  const order = ({ n = 1 } = {}) => {
+    const im = pictures()[n - 1], p = SE.body.flatMap(s => [...document.querySelectorAll(s)]).find(e => !inTitle(e) && !e.closest('.se-image,[class*=caption]') && norm(e.textContent));
     return { top: !im || !p || follows(im, p) };
   };
   async function putVideo(a) {
@@ -377,18 +381,39 @@
     return { s: n ? 'ok' : 'fail' };
   }
   async function putImage(a) {
-    const e = find('body', a.spot); if (!e) return { s: 'none' };
+    const low = a.below ? under() : null, e = low || find('body', a.spot); if (!e) return { s: 'none' };
     const count = () => document.querySelectorAll('img,.se-image').length, n = count();
-    caret(e); await wait(200);
+    if (!a.below || low) caret(e);            // 앞 그림 아래에 빈 줄이 없으면 편집기가 둔 커서 자리를 그대로 쓴다
+    await wait(200);
     const pack = () => { const dt = new DataTransfer(); dt.items.add(toFile(a)); return dt; };
     const busy = () => [...document.querySelectorAll('[class*=progress],[class*=uploading]')].some(vis);
     const seen = async ms => await until(() => count() > n, ms) || (busy() && await until(() => count() > n, 30000));
     paste(typing(e).a, pack());
     const done = async () => { await until(() => !busy(), 30000); await wait(1000); return { s: 'ok' }; };
     if (await seen(7000)) return done();
-    const to = find('body', a.spot) || e, r = to.getBoundingClientRect(), dt = pack();      // 붙여 넣기를 안 받으면 끌어다 놓기로 한 번 더
+    const to = (a.below && under()) || find('body', a.spot) || e, r = to.getBoundingClientRect(), dt = pack();      // 붙여 넣기를 안 받으면 끌어다 놓기로 한 번 더
     for (const t of ['dragenter', 'dragover', 'drop']) to.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.bottom - 4 }));
     return await seen(7000) ? done() : { s: 'fail' };
+  }
+  /* 이미 올린 글 고치기: 맨 위에 그림 한 장만 더한다. 원래 글과 그림은 건드리지 않는다 */
+  const parts = () => { const l = [...document.querySelectorAll('.se-main-container .se-component')].filter(x => !inTitle(x) && !x.parentElement.closest('.se-component')); return l.filter(x => pictures().some(p => x === p || x.contains(p)) || norm(read1(x))); };
+  const read1 = x => { const c = x.cloneNode(true); c.querySelectorAll('[class*=placeholder]').forEach(y => y.remove()); return c.textContent; };
+  const topInfo = ({ name }) => { const p = pictures(), f = parts()[0], pic = p[0] && f && (f === p[0] || f.contains(p[0])) ? p[0] : null; return { title: find('title') ? region('title', find('title')).map(read1).join('').trim() : '', n: p.length, text: norm(read('body')).length, has: p.some(x => named(x, name)) || (!!pic && wide(pic)) }; };
+  async function putTop(a) {
+    if (topInfo(a).has) return { s: 'has' };
+    const old = pictures(), first = parts()[0], body = norm(read('body')); if (!first) return { s: 'none' };
+    const pack = () => { const dt = new DataTransfer(); dt.items.add(toFile(a)); return dt; }, added = () => pictures().filter(x => !old.includes(x)), more = () => pictures().length > old.length;
+    const busy = () => [...document.querySelectorAll('[class*=progress],[class*=uploading]')].some(vis);
+    const seen = async ms => await until(more, ms) || (busy() && await until(more, 30000));
+    const pic = old.some(p => first === p || first.contains(p)), line = pic ? null : first.querySelector('.se-text-paragraph') || first;
+    const drop = e => { const r = e.getBoundingClientRect(), dt = pack(); for (const t of ['dragenter', 'dragover', 'drop']) e.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 2 })); };
+    if (pic) drop(first); else { caret(line, true); await wait(200); paste(typing(line).a, pack()); }
+    let ok = await seen(8000);
+    if (!ok && !pic) { drop(first); ok = await seen(8000); }
+    if (!ok) return { s: 'fail' };
+    await until(() => !busy(), 30000); await wait(1000);
+    const now = parts()[0], mineNow = added();
+    return { s: 'ok', top: mineNow.length ? mineNow.some(p => now === p || now.contains(p)) : wide(pictures()[0]), once: pictures().length === old.length + 1, kept: norm(read('body')) === body };
   }
   function pathOf(e) {
     const p = [];
@@ -416,6 +441,6 @@
     popup: [...document.querySelectorAll('[class*=popup],[role=dialog],[class*=layer]')].some(e => vis(e) && /작성\s*중인\s*글/.test(e.textContent)),
     title: !!find('title', spots.title), body: !!find('body', spots.body), desc: !!find('desc', spots.desc), layer: !!layer(), video: !!find('video', spots.video)
   });
-  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, category, markAi, put, putVideo, putImage, pick, unpick: () => { stop?.(); return {}; } };
+  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
   globalThis.__nv = (cmd, a) => C[cmd](a || {});
 })();

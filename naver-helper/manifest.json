@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "네이버 올리기 도우미",
-  "version": "1.4",
+  "version": "1.5",
   "description": "버튼을 누르면 네이버 블로그와 클립 화면의 칸을 채워요. 로그인과 발행은 직접 해요.",
   "minimum_chrome_version": "116",
   "permissions": [

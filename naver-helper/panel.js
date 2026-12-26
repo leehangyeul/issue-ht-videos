@@ -3,7 +3,8 @@ const REPO = 'leehangyeul/issue-ht-videos', CLIP = 'https://clipcreators.naver.c
 const HOME = 'https://blog.naver.com/allin_xx', NAVER = ['https://blog.naver.com/*', 'https://admin.blog.naver.com/*'];
 const S = { mode: 'blog', blog: [], clip: [], site: [], sel: {}, done: {}, spots: {}, st: {}, run: 0, prac: 0, tab: 0 };
 const KEYS = { blog: [['title', '제목'], ['poster', '포스터'], ['body', '본문'], ['cat', '카테고리'], ['time', '발행 시간']], clip: [['video', '영상'], ['desc', '설명'], ['cat', '카테고리'], ['place', '장소 태그'], ['link', '콘텐츠 링크']] };
-const keys = () => S.mode === 'site' ? Object.entries(item().f).map(([k, f]) => [k, f.name]) : KEYS[S.mode];
+const EDIT_URL = /write|PostWriteForm|postupdate|PostUpdateForm/i;
+const keys = () => S.mode === 'blog' && item()?.top ? [KEYS.blog[0], ['top', '맨 위 그림'], ...KEYS.blog.slice(1)] : S.mode === 'site' ? Object.entries(item().f).map(([k, f]) => [k, f.name]) : KEYS[S.mode];
 const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 // 포스터 글은 항상 대회 하루 전 저녁 6시에 공개한다. 그 시각이 지났으면 바로 발행한다
 const slot = x => new Date(+new Date(x.event + 'T18:00+09:00') - 864e5);
@@ -27,6 +28,8 @@ const plain = s => s.replace(/^\[(.+)\]$/gm, '$1');
 async function loadBlog() {
   const base = await (await fetch('posts.json')).json(), more = (await chrome.storage.local.get('posts')).posts || [];
   // 압축을 푼 폴더를 그대로 읽으므로, posts.json 과 posters 폴더에 더 넣으면 다시 설치하지 않아도 보인다
+  // posters/1229.jpg 옆에 1229_top.jpg 가 있으면 맨 위에 먼저 넣는다. posts.json 은 바꾸지 않아도 된다
+  await Promise.all(base.map(async b => { const t = (b.poster || '').replace(/(\.\w+)$/, '_top$1'); try { b.top = t && (await fetch(t)).ok ? t : null; } catch (_) { b.top = null; } }));
   await Promise.all(base.map(async b => { try { b.poster = (await fetch(b.poster)).ok ? b.poster : null; } catch (_) { b.poster = null; } }));
   for (const b of [...base, ...more]) b.body = b.body.replace('아래 포스터', '위 포스터');   // 포스터가 글 위에 오므로
   S.blog = [...base.filter(b => !more.some(m => m.id === b.id)), ...more].sort((a, b) => a.event.localeCompare(b.event));
@@ -49,6 +52,8 @@ async function loadClip() {
   }))].sort((a, b) => a.day.localeCompare(b.day) || a.n - b.n);
 }
 const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const topName = it => it.file.replace(/(\.\w+)$/, '_top$1');
+async function topMedia(it) { const r = await fetch(it.top); if (!r.ok) throw new Error(r.status); return new Blob([await r.arrayBuffer()], { type: 'image/jpeg' }); }
 async function media(it) {
   if (it.blob) return it.blob;
   const u = S.mode === 'blog' ? it.poster : it.url; if (!u) return null;
@@ -72,18 +77,18 @@ function draw() {
   $('list').value = S.sel[m] || '';
   $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '꾸미기 시작' }[m];
   $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step);
-  const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('done').className = m !== 'site' && S.full ? 'hot' : '';
+  const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('fix').hidden = m !== 'blog' || !S.blog.some(x => x.top); $('fix').disabled = !!S.run; if (m !== 'blog') $('picks').replaceChildren(); $('done').className = m !== 'site' && S.full ? 'hot' : '';
   if (!it) return;
   if (m === 'blog') $('note').textContent = over(it) ? '이미 끝난 대회예요. 올리지 마세요.' : when(it) ? `${when(it)}로 예약해요 (대회 하루 전)` : `예약할 시간이 지나서 바로 발행해요${it.event === today() ? ' (대회가 오늘이에요)' : ''}.`;
   if (m === 'site') $('note').textContent = it.path;
   if (m === 'clip') $('note').textContent = (it.unsure ? '유튜브에 공개됐는지 먼저 확인해 주세요. ' : '') + '클립에 이미 있는 영상인지는 제가 알 수 없어요.';
   $('done').textContent = m === 'site' ? (S.done[m + it.id] ? '표시 지우기' : '했어요, 다음 화면 보기') : '올렸어요';
   $('rows').replaceChildren(...keys().map(([k, name]) => {
-    const st = S.st[k] || {}, F = m === 'site' ? it.f[k] : null, file = k === 'poster' || k === 'video' || F?.kind === 'pic', box = el('div', { className: 'r' });
+    const st = S.st[k] || {}, F = m === 'site' ? it.f[k] : null, file = k === 'poster' || k === 'top' || k === 'video' || F?.kind === 'pic', box = el('div', { className: 'r' });
     box.append(el('div', { className: 'h' }, el('b', {}, name), el('span', { className: 'st ' + (st.c || '') }, st.t || '')));
     if (file) {
-      const src = F ? F.pic : it.blob ? (it.src ??= URL.createObjectURL(it.blob)) : m === 'blog' ? it.poster : it.url;
-      if (src) box.append(el(k === 'video' ? 'video' : 'img', k === 'video' ? { src, controls: true, preload: 'metadata' } : { src, alt: F ? name : it.label + ' 포스터' }));
+      const src = F ? F.pic : k === 'top' ? it.top : it.blob ? (it.src ??= URL.createObjectURL(it.blob)) : m === 'blog' ? it.poster : it.url;
+      if (src) box.append(el(k === 'video' ? 'video' : 'img', k === 'video' ? { src, controls: true, preload: 'metadata' } : { src, alt: F ? name : `${it.label} ${name}` }));
       else box.append(el('div', { className: 't' }, `PC에서 고르세요: ${it.where || ''}`));
     } else box.append(el('div', { className: 't' }, text(it, k)));
     const b = el('div', { className: 'b' });
@@ -92,8 +97,8 @@ function draw() {
     const cp = F ? F.kind === 'text' : k === 'place' || k === 'link' ? !!it[k] : !['cat', 'time', 'video'].includes(k);
     if (F?.kind === 'cats') for (const n of F.names) b.append(el('button', { onclick: async e => { await navigator.clipboard.writeText(n); e.target.textContent = '복사됨'; setTimeout(() => { e.target.textContent = n + ' 복사'; }, 3000); } }, n + ' 복사'));
     if (cp) b.append(el('button', { onclick: e => copy(k, e.target), disabled: k === 'poster' && !src(it) }, '복사'));
-    if (file) b.append(el('button', { onclick: () => F ? savePic(F) : download(it), disabled: !F && !src(it) }, 'PC에 저장'));
-    if (F ? F.kind === 'text' : cp && k !== 'poster' || k === 'cat') b.append(el('button', { onclick: () => pick(k, name) }, '칸 알려 주기'));
+    if (file) b.append(el('button', { onclick: () => F ? savePic(F) : k === 'top' ? savePic({ pic: it.top, file: topName(it) }) : download(it), disabled: !F && !src(it) }, 'PC에 저장'));
+    if (F ? F.kind === 'text' : cp && k !== 'poster' && k !== 'top' || k === 'cat') b.append(el('button', { onclick: () => pick(k, name) }, '칸 알려 주기'));
     box.append(b); return box;
   }));
 }
@@ -112,7 +117,7 @@ const mark = (k, t, c) => { S.st[k] = { t, c }; draw(); };
 async function copy(k, btn) {
   const it = item();
   try {
-    if (k === 'poster') await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(await media(it)) })]);
+    if (k === 'poster' || k === 'top') await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(await (k === 'top' ? topMedia(it) : media(it))) })]);
     else if (k === 'body') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plain(it.body)], { type: 'text/plain' }), 'text/html': new Blob([toHtml(it.body)], { type: 'text/html' }) })]);
     else await navigator.clipboard.writeText(text(it, k));
     btn.textContent = '복사됨, Ctrl+V'; 
@@ -179,24 +184,29 @@ const bad = keys => keys.filter(([k]) => S.st[k]?.c === 'bad').map(([, n]) => n)
 const finish = (m, end) => { const b = bad(KEYS[m].filter(([k]) => k !== 'cat' && k !== 'time')); b.length ? say(`${b.join(', ')}만 손이 필요해요. '복사'를 누르고 네이버 칸을 한 번 누른 뒤 Ctrl+V 하세요.`, true) : say(end); };
 async function doBlog(it, me) {
   if (!src(it)) { say('포스터를 먼저 골라 주세요.', true); return; }
-  const file = { b64: await b64(await media(it)), name: it.file, type: it.blob.type || 'image/jpeg' };
+  const pics = [];                           // 맨 위 가로 그림(있으면), 그 아래 포스터
+  if (it.top) pics.push({ k: 'top', b64: await b64(await topMedia(it)), name: topName(it), type: 'image/jpeg' });
+  pics.push({ k: 'poster', b64: await b64(await media(it)), name: it.file, type: it.blob.type || 'image/jpeg' });
   await openTab();
   const l = await hold(me, l => l.title != null && l.body != null, '글쓰기 화면을 기다려요. 로그인 화면이면 로그인해 주세요.');
-  if (!l) { if (S.run === me) { for (const [k] of KEYS.blog.slice(0, 3)) mark(k, '칸을 못 찾았어요', 'bad'); say("글쓰기 화면에서 '칸 알려 주기'를 누르고 그 칸을 한 번 눌러 주세요.", true); } return; }
+  if (!l) { if (S.run === me) { for (const [k] of keys().filter(([k]) => k !== 'cat' && k !== 'time')) mark(k, '칸을 못 찾았어요', 'bad'); say("글쓰기 화면에서 '칸 알려 주기'를 누르고 그 칸을 한 번 눌러 주세요.", true); } return; }
   await wait(1200); say('채우는 중이에요.');
   told('title', await call('put', { key: 'title', text: it.title, spot: spots().title }, l.title));
   // 포스터를 먼저 맨 위에 넣고, 그 아래에 글을 넣는다. 이미 들어 있는 것은 다시 넣지 않는다
   const body = { key: 'body', text: plain(it.body), html: toHtml(it.body), spot: spots().body };
   const now = await call('check', body, l.body);
-  if (now.text === 'other') { mark('poster', '쓰던 글이 있어 넣지 않았어요', 'bad'); mark('body', '이미 글이 있어 그대로 뒀어요', 'bad'); say('본문에 쓰던 글이 있어요. 지우고 다시 눌러 주세요.', true); return; }
-  let up = now.image;
-  if (up) mark('poster', '채웠어요', 'ok');
-  else if (now.text === 'mine') mark('poster', '본문 맨 위에 붙여 넣어 주세요', 'bad');
-  else up = told('poster', await call('putImage', { ...file, spot: spots().body }, l.body));
-  told('body', await call('put', { ...body, below: up }, l.body));
+  if (now.text === 'other') { for (const { k } of pics) mark(k, '쓰던 글이 있어 넣지 않았어요', 'bad'); mark('body', '이미 글이 있어 그대로 뒀어요', 'bad'); say('본문에 쓰던 글이 있어요. 지우고 다시 눌러 주세요.', true); return; }
+  let up = Number(now.image) || 0, had = up;
+  for (const [n, { k, ...file }] of pics.entries()) {
+    if (n < had) mark(k, '채웠어요', 'ok');
+    else if (now.text === 'mine') mark(k, '본문 맨 위에 붙여 넣어 주세요', 'bad');
+    else if (told(k, await call('putImage', { ...file, below: up > 0, spot: spots().body }, l.body))) up++;
+    if (S.run !== me) return;
+  }
+  told('body', await call('put', { ...body, below: up > 0 }, l.body));
   let first = '다 채웠어요.';
-  if (up && S.st.body.c === 'ok' && !(await call('order', {}, l.body)).top) { mark('poster', '글 아래에 들어갔어요', 'bad'); first = '포스터가 글 아래에 있어요. 맨 위로 끌어 옮겨 주세요.'; }
-  else { const b = bad(KEYS.blog); if (b.length) first = `${b.join(', ')}만 손이 필요해요. '복사'를 누르고 네이버 칸을 한 번 누른 뒤 Ctrl+V 하세요.`; }
+  if (up && S.st.body.c === 'ok' && !(await call('order', { n: Math.min(up, pics.length) }, l.body)).top) { mark('poster', '글 아래에 들어갔어요', 'bad'); first = '포스터가 글 아래에 있어요. 맨 위로 끌어 옮겨 주세요.'; }
+  else { const b = bad(keys()); if (b.length) first = `${b.join(', ')}만 손이 필요해요. '복사'를 누르고 네이버 칸을 한 번 누른 뒤 Ctrl+V 하세요.`; }
   published(it, me);
   const w = await hold(me, l => l.layer != null, `${first} 그다음 네이버 오른쪽 위 '발행'을 한 번 누르세요. 창이 열리면 카테고리와 시간을 맞출게요. 바로 올라가지 않아요.`, 1800000);
   if (S.run !== me) return;
@@ -210,11 +220,39 @@ async function doBlog(it, me) {
   const todo = [cat ? '' : `카테고리는 ${venue(it)}점으로`, ok ? '' : `시간은 ${t}으로`].filter(Boolean);
   say(todo.length ? `${todo.join(', ')} 직접 골라 주세요. 그다음 맨 아래 '발행'을 누르세요.` : `${venue(it)}점, ${t}으로 맞췄어요. 확인하고 맨 아래 '발행'을 직접 누르세요.`, !!todo.length);
 }
+/* ---------- 이미 올린 글 맨 위에 그림 넣기 ---------- */
+const flat = t => t.replace(/[\s\u200b\ufeff\u00a0]+/g, '');
+function whichPost(title) {                   // 제목이 같은 글, 없으면 날짜와 매장이 같은 글
+  const l = S.blog.filter(x => x.top), t = flat(title), same = l.filter(x => flat(x.title) === t); if (same.length || !t) return same;
+  return l.filter(x => venue(x) && t.includes(venue(x)) && new RegExp(`(^|\\D)${+x.event.slice(5, 7)}월${+x.event.slice(8, 10)}일`).test(t));
+}
+async function fixTop(chosen) {
+  if (S.run) return; const me = S.run = Date.now(); $('picks').replaceChildren(); draw(); let end = '', warn = true;
+  try {
+    say('고칠 글을 찾는 중이에요.');
+    const tabs = (await siteTabs()).filter(t => EDIT_URL.test(t.url || '') || t.id === S.prac); let p = null;
+    for (const t of tabs) { for (const x of await inTab(t, 'topInfo', {})) if (x.result.title && x.result.text + x.result.n > 0) { p = { tab: t.id, frame: x.frameId, title: x.result.title }; break; } if (p) break; }
+    if (!p) { end = "네이버에서 고칠 글의 '수정하기'를 눌러 글쓰기 화면을 연 뒤, 이 버튼을 다시 눌러 주세요."; return; }
+    const l = chosen ? [chosen] : whichPost(p.title);
+    if (l.length !== 1) {
+      $('picks').replaceChildren(...S.blog.filter(x => x.top).map(x => el('button', { onclick: () => fixTop(x) }, x.label)));
+      end = `'${p.title.slice(0, 40)}' 글에 어떤 그림을 넣을지 골라 주세요.`; return;
+    }
+    const it = l[0], name = topName(it); say(`${it.label} 글 맨 위에 그림을 넣는 중이에요.`);
+    const r = await on(p, 'putTop', { b64: await b64(await topMedia(it)), name, type: 'image/jpeg' });
+    if (r.s === 'has') { end = '맨 위에 그림이 이미 있어서 넣지 않았어요.'; warn = false; }
+    else if (r.s !== 'ok') { await savePic({ pic: it.top, file: name }); end = `그림을 못 넣었어요. PC에 저장해 뒀으니 맨 위에 '${name}'을 넣어 주세요.`; }
+    else if (!r.top) end = '그림은 들어갔는데 맨 위가 아니에요. 그 그림을 맨 위로 끌어 옮긴 뒤 발행을 눌러 주세요.';
+    else if (r.kept === false) end = '그림을 넣었는데 원래 글이 달라졌을 수 있어요. 발행하지 말고 글을 먼저 봐 주세요.';
+    else { warn = false; end = `맨 위에 그림을 넣었어요. 확인하고 '발행'을 직접 누르세요.${S.done['blog' + it.id] === 'book' || booked(it) ? ' 예약한 글이면 예약 시간이 그대로인지도 봐 주세요.' : ''}`; }
+  } catch (_) { end = '그림을 넣지 못했어요. 글쓰기 화면을 앞에 띄우고 다시 눌러 주세요.'; }
+  finally { if (S.run === me) { S.run = 0; draw(); say(end, warn, true); } }
+}
 async function published(it, me) {             // gyeul님이 발행을 누른 뒤, 이 탭에서 올라간 글이 보이면 목록에서 뺀다
   const tab = S.tab, end = Date.now() + 36e5; if (tab === S.prac) return; S.hit = {}; let asked = 0;
   while (Date.now() < end && !S.done['blog' + it.id]) {
     await wait(1500); const t = await chrome.tabs.get(tab).catch(() => null); if (!t) return;
-    const url = t.url || '', away = /^https:\/\/blog\.naver\.com\//.test(url) && !/write|PostWriteForm/i.test(url), h = S.hit?.pub;
+    const url = t.url || '', away = /^https:\/\/blog\.naver\.com\//.test(url) && !EDIT_URL.test(url), h = S.hit?.pub;
     if (!away) { await inTab(t, 'watch', { rx: '^발행$', tag: 'pub' }); continue; }
     const end2 = () => { if (S.run === me) S.run = 0; };
     if (/(\/\d{9,}|logNo=\d+)/.test(url) && (await inTab(t, 'posted', { title: it.title })).some(x => x.result.s === 'ok')) { end2(); return doneNow('blog', it, 1, '올라갔어요. 목록에서 뺐어요.'); }
@@ -280,7 +318,7 @@ async function siteTabs() {
 const inTab = async (t, cmd, a) => { S.tab = t.id; try { return (await frames(cmd, a)).filter(x => x.result); } catch (_) { return []; } };
 async function siteLook(id, fields) {         // 관리 화면은 새 탭이나 작은 창으로 열리기도 해서 네이버 블로그 탭을 모두 본다. 글쓰기 화면은 뺀다
   for (const t of await siteTabs()) {
-    if (/write|PostWriteForm/i.test(t.url || '')) continue;
+    if (EDIT_URL.test(t.url || '')) continue;
     for (const x of await inTab(t, 'siteProbe', { id, fields })) if (x.result.ok) return Object.fromEntries(Object.keys(x.result.have).filter(k => x.result.have[k]).map(k => [k, { tab: t.id, frame: x.frameId }]));
   }
   return null;
@@ -408,7 +446,7 @@ async function show(m) {
 }
 $('n-blog').onclick = () => show('blog'); $('n-clip').onclick = () => show('clip'); $('n-site').onclick = () => show('site');
 $('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.full = 0; S.step = ''; S.run = 0; say(''); draw(); };
-$('go').onclick = start; $('next').onclick = () => { S.next = 1; };
+$('go').onclick = start; $('next').onclick = () => { S.next = 1; }; $('fix').onclick = () => fixTop();
 $('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, m === 'blog' && S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
 $('prac').onclick = async () => { S.prac = (await chrome.tabs.create({ url: 'practice.html' })).id; say('연습 화면이에요. 위 초록 버튼을 눌러 보세요. 아무것도 올라가지 않아요.'); };
 $('fposter').onchange = e => { const f = e.target.files[0]; if (!f) return; const it = item(); it.blob = f; it.src = null; it.file = f.name; e.target.value = ''; draw(); };
