@@ -30,7 +30,8 @@ def req():
 
 
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
-            "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run"}
+            "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
+            "PUBLISH_AT": "publish_at"}
 
 
 def env(name, default=""):
@@ -81,6 +82,18 @@ def youtube_upload(dest):
     privacy = env("PRIVACY", "private")
     if privacy not in ("public", "unlisted", "private"):
         raise SystemExit("privacy는 public, unlisted, private 중 하나여야 해요")
+    publish_at = env("PUBLISH_AT")
+    if publish_at:
+        # 예약 공개: 비공개로 올리고 정한 시각에 유튜브가 공개로 바꿔요. 예: 2026-12-26T20:00:00+09:00
+        try:
+            when = datetime.datetime.fromisoformat(publish_at)
+        except ValueError:
+            raise SystemExit("publish_at 형식이 달라요. 예: 2026-12-26T20:00:00+09:00")
+        if when.tzinfo is None:
+            raise SystemExit("publish_at에 시간대(+09:00)를 꼭 붙여 주세요")
+        if when <= datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=15):
+            raise SystemExit("publish_at은 지금부터 15분 넘게 뒤여야 해요")
+        privacy = "private"
     body = {
         "snippet": {
             "title": env("TITLE")[:100],
@@ -90,6 +103,7 @@ def youtube_upload(dest):
         "status": {
             "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
+            **({"publishAt": when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at else {}),
         },
     }
     media = MediaFileUpload(env("VIDEO_FILE"), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
@@ -101,7 +115,8 @@ def youtube_upload(dest):
     got = resp.get("status", {}).get("privacyStatus")
     print(f"유튜브 완료: https://youtube.com/shorts/{vid} (공개 상태: {got})")
     record({"platform": "youtube", "channel": dest["project"], "upload_id": env("UPLOAD_ID"),
-            "video_id": vid, "privacy_requested": privacy, "privacy_result": got})
+            "video_id": vid, "privacy_requested": privacy, "privacy_result": got,
+            "publish_at": publish_at or None})
 
 
 def instagram_reel(dest):

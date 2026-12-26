@@ -6,5 +6,6 @@
   "description": "시험이에요",
   "privacy": "private",
   "upload_id": "test-1",
-  "dry_run": false
+  "dry_run": false,
+  "publish_at": ""
 }
