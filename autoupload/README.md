@@ -64,7 +64,7 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
     GitHub Secrets에 `YT_REFRESH_TOKEN_ISSUEHT`로 저장.
 12. 채팅에 "연결했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
 
-다른 채널은 8~11번만 반복하고, 이름을 `YT_REFRESH_TOKEN_SAEBYEOK`처럼 프로젝트 키로 바꿔요.
+다른 채널은 8~11번만 반복하고, 이름을 `YT_REFRESH_TOKEN_SAEBYEOK`, `YT_REFRESH_TOKEN_AAILLN`처럼 프로젝트 키로 바꿔요.
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 
