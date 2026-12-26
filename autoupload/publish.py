@@ -30,7 +30,8 @@ def req():
 
 
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
-            "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run"}
+            "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
+            "PUBLISH_AT": "publish_at"}
 
 
 def env(name, default=""):
@@ -48,6 +49,22 @@ def record(entry):
     entry["at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with open(LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def already_uploaded(platform, project, upload_id):
+    """같은 upload_id로 이미 올라간 기록이 있으면 True (두 번 올리기 막기)."""
+    if not upload_id or not os.path.isfile(LOG):
+        return False
+    with open(LOG, encoding="utf-8") as f:
+        for line in f:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if (e.get("platform") == platform and e.get("upload_id") == upload_id
+                    and "error" not in e and project in (e.get("channel"), e.get("account"))):
+                return True
+    return False
 
 
 def youtube_upload(dest):
@@ -75,12 +92,26 @@ def youtube_upload(dest):
         raise SystemExit(f"accounts.json에 채널 ID가 비어 있어 멈췄어요. 이 토큰은 '{got_title}' ({got_id}) 채널이에요. 맞으면 이 ID를 적어 주세요.")
     if got_id != want:
         raise SystemExit(f"다른 채널이 연결돼 있어 멈췄어요: 토큰은 '{got_title}', 정해진 곳은 '{dest['label']}'")
+    if already_uploaded("youtube", dest["project"], env("UPLOAD_ID")):
+        raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 유튜브에 올라갔어요. 두 번 올리지 않아요.")
     if env("DRY_RUN") == "true":
         print(f"[미리 보기] 유튜브 '{got_title}' 확인됨, 올리지 않음")
         return
     privacy = env("PRIVACY", "private")
     if privacy not in ("public", "unlisted", "private"):
         raise SystemExit("privacy는 public, unlisted, private 중 하나여야 해요")
+    publish_at = env("PUBLISH_AT")
+    if publish_at:
+        # 예약 공개: 비공개로 올리고 정한 시각에 유튜브가 공개로 바꿔요. 예: 2026-12-26T20:00:00+09:00
+        try:
+            when = datetime.datetime.fromisoformat(publish_at)
+        except ValueError:
+            raise SystemExit("publish_at 형식이 달라요. 예: 2026-12-26T20:00:00+09:00")
+        if when.tzinfo is None:
+            raise SystemExit("publish_at에 시간대(+09:00)를 꼭 붙여 주세요")
+        if when <= datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=15):
+            raise SystemExit("publish_at은 지금부터 15분 넘게 뒤여야 해요")
+        privacy = "private"
     body = {
         "snippet": {
             "title": env("TITLE")[:100],
@@ -90,6 +121,7 @@ def youtube_upload(dest):
         "status": {
             "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
+            **({"publishAt": when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at else {}),
         },
     }
     media = MediaFileUpload(env("VIDEO_FILE"), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
@@ -101,10 +133,13 @@ def youtube_upload(dest):
     got = resp.get("status", {}).get("privacyStatus")
     print(f"유튜브 완료: https://youtube.com/shorts/{vid} (공개 상태: {got})")
     record({"platform": "youtube", "channel": dest["project"], "upload_id": env("UPLOAD_ID"),
-            "video_id": vid, "privacy_requested": privacy, "privacy_result": got})
+            "video_id": vid, "privacy_requested": privacy, "privacy_result": got,
+            "publish_at": publish_at or None})
 
 
 def instagram_reel(dest):
+    if already_uploaded("instagram", dest["project"], env("UPLOAD_ID")):
+        raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 인스타에 올라갔어요. 두 번 올리지 않아요.")
     token = env("IG_TOKEN")
     if not token:
         raise SystemExit("인스타 연결 허락(토큰)이 GitHub Secrets에 없어요: IG_TOKEN_" + dest["project"])
