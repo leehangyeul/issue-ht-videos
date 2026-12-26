@@ -2,8 +2,8 @@
 // 로그인, 발행, 글과 클립의 등록, 블로그 설정을 저장하는 확인·적용은 누르지 않는다(press 가 막는다).
 // 예외는 둘: 사진 옆의 '등록'(사진 창 열기), 그 사진 창 안의 '확인'. 어느 창의 것인지 분명할 때만 누른다. 비밀번호 칸과 쿠키는 읽지 않는다.
 (() => {
-  if (globalThis.__nvV === '1.6') return;
-  globalThis.__nvV = '1.6';
+  if (globalThis.__nvV === '1.7') return;
+  globalThis.__nvV = '1.7';
   const norm = s => (s || '').replace(/[\s\u200b\ufeff\u00a0]+/g, '');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 6 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -447,6 +447,85 @@
     return { said: !!eyes.save?.hit && said() > eyes.save.base, fresh: !filled && document.readyState === 'complete', same: !!same };
   }
   const posted = ({ title }) => ({ s: norm(document.body.textContent).includes(norm(title)) || norm(document.title).includes(norm(title)) ? 'ok' : 'none' });
+  /* ---------- 글 나누기: 목록에서 글을 골라 '이동' 창에 매장까지 맞춘다. 창의 확인은 누르지 않는다 ---------- */
+  const POST = /[?&]logNo=(\d+)|\/(\d{9,})(?:[?#]|$)/;
+  const postId = a => (POST.exec(a.getAttribute('href') || '') || POST.exec(a.getAttribute('onclick') || '') || []).slice(1).find(Boolean) || '';
+  const rows = () => [...document.querySelectorAll('input[type=checkbox]')].map(c => {
+    for (let i = 0, p = c.parentElement; i < 5 && p && p !== document.body; i++, p = p.parentElement) {
+      if (p.querySelectorAll('input[type=checkbox]').length > 1) return null;
+      const l = [...p.querySelectorAll('a')].filter(a => postId(a)).sort((a, b) => short(b).length - short(a).length)[0]; if (l) return { c, id: postId(l), title: l.textContent.replace(/\s+/g, ' ').trim() || l.title };
+    }
+    return null;
+  }).filter(x => x && (onScreen(x.c) || onScreen(x.c.parentElement)));
+  function catLink({ name, blog }) {             // 화면에 있는 그 카테고리의 링크. 주소를 지어내지 않는다
+    const l = [...document.querySelectorAll('a')].filter(a => bare(a) === norm(name) && /categoryNo=\d+/i.test(a.getAttribute('href') || '')).map(a => mine(a, blog)).filter(Boolean);
+    return { url: l[0] || '', many: new Set(l.map(u => new URL(u).searchParams.get('categoryNo'))).size > 1 };
+  }
+  async function listOpen() {
+    if (rows().length) return { s: 'ok' };
+    const tap = rx => { const e = tabs(rx); if (e) clickRaw(e); return !!e; };
+    if (!tabs(/^글관리(열기)?$/) && tap(/^목록(열기|보기)$/)) await until(() => tabs(/^글관리(열기)?$/), 3000);
+    if (tap(/^글관리(열기)?$/)) await until(() => rows().length, 5000);
+    return { s: rows().length ? 'ok' : 'none' };
+  }
+  async function listLong() {                    // 한 번에 많이 보이게 30줄로. 안 되면 그대로 둔다
+    const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => /^30줄/.test(short(o)))), was = rows().length;
+    if (sel) { const o = [...sel.options].find(o => /^30줄/.test(short(o))); if (sel.value === o.value) return { s: 'ok' }; sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { const b = tabs(/^\d+줄보기$/); if (!b || /^30/.test(cap(b))) return { s: b ? 'ok' : 'none' }; clickRaw(b); if (!await until(() => tabs(/^30줄(보기)?$/), 2000)) return { s: 'none' }; clickRaw(tabs(/^30줄(보기)?$/)); }
+    await until(() => rows().length !== was, 3000); return { s: 'ok' };
+  }
+  const pageNo = () => [...document.querySelectorAll('a,strong,em,span,button')].filter(e => onScreen(e) && !e.children.length && /^\d{1,4}$/.test(short(e)) && e.closest('[class*=pag i],[class*=page i],[id*=pag i]'));
+  const listRead = () => ({ l: rows().map(({ id, title }) => ({ id, title })), pages: pageNo().map(e => +short(e)), next: !!tabs(/^다음(페이지|목록)?>?$/) });
+  async function listPage({ n }) {               // n쪽으로. 숫자가 안 보이면 '다음'
+    const was = rows().map(x => x.id).join(), e = pageNo().find(e => +short(e) === n) || tabs(/^다음(페이지|목록)?>?$/); if (!e) return { s: 'none' };
+    if (e.tagName !== 'A' && e.tagName !== 'BUTTON' && !e.closest('a,button')) return { s: 'here' };
+    clickRaw(e.closest('a,button') || e); return { s: await until(() => rows().length && rows().map(x => x.id).join() !== was, 5000) ? 'ok' : 'wait' };
+  }
+  const mover = () => [...document.querySelectorAll(CLICKY)].filter(e => onScreen(e) && /^(카테고리)?이동(하기)?$/.test(cap(e)))[0];
+  async function listMove({ ids }) {             // 정한 글만 고르고, 딱 그 글만 골라졌을 때 '이동'을 누른다
+    const l = rows(); if (!ids.every(id => l.some(x => x.id === id))) return { s: 'gone' };
+    for (const x of l) if (x.c.checked !== ids.includes(x.id)) { x.c.click(); await wait(30); }
+    if (rows().some(x => x.c.checked !== ids.includes(x.id))) return { s: 'pickfail' };
+    const m = mover(); if (!m) return { s: 'nomove' };
+    stood = new WeakSet(layers()); known = new WeakSet(pics()); clickRaw(m); return { s: 'ok' };
+  }
+  function moveScope() {                         // '이동'을 누른 뒤 새로 열린 창이나 층
+    if (!known) return document.readyState === 'complete' && !rows().length && /카테고리/.test(norm(document.title) + seenText(document.body, 3000)) && [...document.querySelectorAll(CLICKY)].some(e => onScreen(e) && /^(확인|이동)$/.test(cap(e))) ? document.body : null;
+    return layers().filter(x => !stood.has(x) && /카테고리|이동/.test(seenText(x, 3000)) && !rows().some(y => x.contains(y.c))).sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length)[0] || null;
+  }
+  async function moveTo({ name }) {
+    const at = moveScope(); if (!at) return { s: 'none' }; const w = norm(name), sel = [...at.querySelectorAll('select')].find(x => [...x.options].some(o => bare(o) === w)); let ok = false;
+    if (sel) { const l = [...sel.options].filter(o => bare(o) === w); if (l.length === 1) { sel.value = l[0].value; l[0].selected = true; sel.dispatchEvent(new Event('change', { bubbles: true })); ok = bare(sel.selectedOptions[0]) === w; } }
+    else {
+      const leaf = () => [...document.querySelectorAll('li,a,label,span,button,[role=option]')].filter(e => onScreen(e) && bare(e) === w && !e.querySelector('li,a,label,span,button') && (at.contains(e) || !stood || !rows().some(y => y.c.closest('li,tr')?.contains(e))));
+      const inAt = () => leaf().filter(e => at.contains(e)); let l = inAt();
+      if (!l.length) { const b = [...at.querySelectorAll('[role=combobox],[aria-haspopup],[class*=select],[class*=dropdown],button')].find(e => onScreen(e) && !NEVER.test(cap(e)) && !/^(이동|닫기)$/.test(cap(e))); if (b) { clickRaw(b); await until(() => inAt().length, 2000); l = inAt(); } }
+      if (l.length === 1) { const radio = l[0].closest('li,label,div')?.querySelector('input[type=radio]') || null; if (radio) radio.click(); else clickRaw(l[0]); await wait(300); ok = radio ? radio.checked : true; }
+    }
+    const b = [...at.querySelectorAll(CLICKY)].filter(e => onScreen(e) && /^(확인|이동)$/.test(cap(e))); if (b.length === 1) glow(b[0]);
+    return { s: ok ? 'ok' : 'pick', end: b.length === 1 ? cap(b[0]) : '확인' };
+  }
+
+  /* ---------- 안 쓰는 카테고리: 글이 0개라고 화면에 적힌 것만. 글이 있거나 숫자가 안 보이면 건드리지 않는다 ---------- */
+  function catRows() {
+    const l = [...document.querySelectorAll('li,[role=treeitem]')].filter(onScreen).map(li => {
+      const own = li.cloneNode(true); own.querySelectorAll('ul,ol,[role=group]').forEach(x => x.remove());
+      const t = own.textContent.replace(/\s+/g, ' ').trim(), m = /^(.*?)\s*[(\[]\s*(\d[\d,]*)\s*[)\]]$/.exec(t), mark = [...own.querySelectorAll('*')].map(e => `${e.className?.baseVal ?? e.className} ${e.getAttribute('alt') || ''} ${e.title || ''}`).join(' ') + t;
+      return { li, name: (m ? m[1] : t).trim(), n: m ? +m[2].replace(/,/g, '') : null, kids: !!li.querySelector('li,[role=treeitem]') || !!li.parentElement.closest('li,[role=treeitem]'), shut: /비공개|private|lock|secret/i.test(mark) };
+    }).filter(x => x.name && x.name.length <= 40 && !/^(카테고리\s*)?전체보기/.test(x.name));
+    return l;
+  }
+  const catCounts = () => ({ home: catHome(), l: catRows().map(({ name, n, kids, shut }) => ({ name, n, kids, shut })) });
+  async function catDrop({ name, keep }) {       // 고르고, 이름과 0개를 다시 확인한 뒤 '삭제'를 누른다. 저장하는 확인은 누르지 않는다
+    const find1 = () => { const l = catRows().filter(x => norm(x.name) === norm(name)); return l.length === 1 ? l[0] : null; }, fit = x => x && x.n === 0 && !x.kids && !x.shut && !keep.some(k => norm(k) === norm(name));
+    const x = find1(); if (!catHome() || !fit(x)) return { s: 'skip' };
+    press([...x.li.querySelectorAll('a,span,label,button')].find(e => !e.children.length && bare(e) === norm(name)) || x.li);
+    const box = () => labelled('카테고리명|카테고리이름', TEXT); if (!await until(() => norm(box()?.value) === norm(name), 3000) || !fit(find1())) return { s: 'skip' };
+    const add = adder(), near2 = add?.parentElement?.parentElement, d = [...document.querySelectorAll(CLICKY)].filter(e => onScreen(e) && /^(카테고리)?삭제(하기)?$/.test(cap(e))), b = d.length === 1 ? d[0] : d.filter(e => near2?.contains(e)).length === 1 ? d.find(e => near2.contains(e)) : null;
+    if (!b) return { s: 'nobtn' }; clickRaw(b);
+    return { s: await until(() => !find1(), 1500) ? 'ok' : 'wait' };
+  }
+  const catGone = ({ name }) => ({ gone: catHome() && !catRows().some(x => norm(x.name) === norm(name)) });
   // AI 활용 설정은 바꾸지 않고, 눈에 띄게만 한다
   function markAi() {
     const l = [...document.querySelectorAll('label,span,p,div,strong,button,dt,h3,h4')].filter(e => vis(e) && /AI\s*활용/i.test(e.textContent) && norm(e.textContent).length <= 40);
@@ -529,6 +608,6 @@
     popup: [...document.querySelectorAll('[class*=popup],[role=dialog],[class*=layer]')].some(e => vis(e) && /작성\s*중인\s*글/.test(e.textContent)),
     title: !!find('title', spots.title), body: !!find('body', spots.body), desc: !!find('desc', spots.desc), layer: !!layer(), video: !!find('video', spots.video)
   });
-  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, titleTab, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, picFind, openPic, glowPic, base, fresh, putNew, photoOk, pix, caps, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
+  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, titleTab, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, picFind, openPic, glowPic, base, fresh, putNew, photoOk, pix, caps, catLink, listOpen, listLong, listRead, listPage, listMove, moveTo, catCounts, catDrop, catGone, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
   globalThis.__nv = (cmd, a) => C[cmd](a || {});
 })();

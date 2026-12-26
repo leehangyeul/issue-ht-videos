@@ -76,7 +76,7 @@ function draw() {
   }));
   $('list').value = S.sel[m] || '';
   $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '꾸미기 시작' }[m];
-  $('only').hidden = m !== 'site'; $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step); if (m !== 'site') $('pics').hidden = true;
+  $('only').hidden = m !== 'site'; if (m !== 'site') box2(); $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step); if (m !== 'site') $('pics').hidden = true;
   const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('fix').hidden = m !== 'blog' || !S.blog.some(x => x.top); $('fix').disabled = !!S.run; if (m !== 'blog') $('picks').replaceChildren(); $('done').className = m !== 'site' && S.full ? 'hot' : '';
   if (!it) return;
   if (m === 'blog') $('note').textContent = over(it) ? '이미 끝난 대회예요. 올리지 마세요.' : when(it) ? `${when(it)}로 예약해요 (대회 하루 전)` : `예약할 시간이 지나서 바로 발행해요${it.event === today() ? ' (대회가 오늘이에요)' : ''}.`;
@@ -499,6 +499,103 @@ async function settle(it, me, tab) {          // gyeul님이 네이버에서 저
     return false;
   } finally { S.step = ''; S.more = null; $('pics').hidden = true; arm(tab, 0); }
 }
+/* ---------- 낙서장 글을 매장별로 나누기 ---------- */
+const STORES = [['가산점', /(?<![가-힣])가산|가산(점|동|역|디지털)/], ['사당점', /(?<!의)사당/], ['선릉점', /선[릉능]/], ['방이점', /(?<![가-힣])방이(?!벤트|\s*벤트)|방이(점|동|역)/]];
+const storesOf = t => STORES.filter(([, rx]) => rx.test(t)).map(([n]) => n);
+const FROM = '낙서장';
+const box2 = (...k) => { $('plan').hidden = !k.length; $('plan').replaceChildren(...k); };
+const press1 = (label, me) => new Promise(ok => {      // 누를 때까지 기다리는 큰 버튼 하나. 멈추면 null
+  const b = $('pics'); b.textContent = label; b.hidden = false; const t = setInterval(() => { if (S.run !== me) done(null); }, 300);
+  const done = v => { clearInterval(t); S.more = null; b.hidden = true; ok(v); }; S.more = () => done(true);
+});
+const main = async (tab, cmd, a, good) => (await inTab({ id: tab }, cmd, a || {})).find(x => good(x.result));
+async function openList(tab, me, ms = 15000) { // 글 목록에 고르는 칸이 보일 때까지
+  const end = Date.now() + ms; do { const f = await main(tab, 'listOpen', {}, r => r.s === 'ok'); if (f) return f.frameId; await wait(700); } while (S.run === me && Date.now() < end); return null;
+}
+const readList = async tab => (await main(tab, 'listRead', {}, r => r.l.length))?.result || { l: [], pages: [], next: false };
+async function turn(tab, n, me) {              // n쪽으로 넘기고, 목록이 바뀐 것을 확인한다
+  const was = (await readList(tab)).l.map(x => x.id).join(), r = (await inTab({ id: tab }, 'listPage', { n })).map(x => x.result.s); if (!r.some(x => x === 'ok' || x === 'wait')) return false;
+  const end = Date.now() + 8000; while (S.run === me && Date.now() < end) { await openList(tab, me, 1500); const l = (await readList(tab)).l; if (l.length && l.map(x => x.id).join() !== was) return true; await wait(400); } return false;
+}
+async function doMove(me) {
+  S.trail = []; note('글 나누기 시작'); box2(); say(`${FROM}을 여는 중이에요.`);
+  const tab = S.adm = (await chrome.tabs.create({ url: HOME })).id; let link = null; const t0 = Date.now();
+  while (S.run === me && !link) {
+    const l = (await inTab({ id: tab }, 'catLink', { name: FROM, blog: 'allin_xx' })).map(x => x.result); if (l.some(x => x.many)) { note('낙서장이 여러 개'); return say(`'${FROM}' 카테고리가 여러 개라 멈췄어요. 아무것도 옮기지 않았어요.`, true, true); }
+    link = l.find(x => x.url); if (link) break;
+    if (Date.now() - t0 > 9000) { note('낙서장 링크를 못 찾음'); say(`블로그 화면에서 '${FROM}'을 못 찾았어요. 로그인이 필요하면 로그인하고, 새로 열린 블로그 화면에서 카테고리 목록을 펼쳐 주세요. 보이면 이어서 해요.`, true, true); } await wait(1200);
+    if (Date.now() - t0 > 6e5) return;
+  }
+  if (S.run !== me) return; await chrome.tabs.update(tab, { url: link.url }); await wait(1500);
+  const list = async () => { const f = await openList(tab, me, 20000); if (f === null) { note("'글관리 열기'를 못 찾음"); say("글 목록에서 고르는 칸을 못 찾았어요. 네이버에서 '목록열기'와 '글관리 열기'를 눌러 주세요. 보이면 이어서 해요.", true, true); return openList(tab, me, 6e5); } return f; };
+  if (await list() === null || S.run !== me) return;
+  await inTab({ id: tab }, 'listLong', {}); await list();
+  say(`${FROM} 글을 읽는 중이에요.`); const all = new Map(); let n = 1, cut = false;
+  for (;;) { const p = await readList(tab); for (const x of p.l) all.set(x.id, x.title); if (S.run !== me) return; if (!p.pages.some(x => x > n) && !p.next) break; if (n >= 60 || !await turn(tab, n + 1, me)) { cut = p.pages.some(x => x > n); break; } n++; }
+  const plan = {}, stay = [], both = []; for (const [id, title] of all) { const v = storesOf(title); v.length === 1 ? (plan[v[0]] ??= []).push(id) : (v.length ? both : stay).push(title); }
+  const total = Object.values(plan).flat().length; note(`글 ${all.size}개 읽음(${n}쪽${cut ? ', 뒤쪽은 못 읽음' : ''}). ${STORES.map(([k]) => `${k} ${plan[k]?.length || 0}`).join(', ')}, 그대로 ${stay.length}, 두 매장 ${both.length}`);
+  const part = (h, l, open) => l.length ? [el('details', { open: !!open }, el('summary', {}, `${h} (${l.length})`), ...l.map(t => el('p', {}, t)))] : [];
+  box2(...STORES.flatMap(([k]) => part(`${k}으로 옮길 글`, (plan[k] || []).map(id => all.get(id)))), ...part('두 매장 이름이 있어 그대로 두는 글', both, true), ...part(`${FROM}에 그대로 두는 글`, stay));
+  if (cut) say(`${n}쪽까지만 읽었어요. 읽은 글만 옮기고, 끝나면 다시 눌러 주세요.`, true, true);
+  if (!total) { if (!cut) { S.done.moved = 1; save(); } return say(all.size ? '옮길 글이 없어요. 제목에 매장 이름이 하나만 있는 글만 옮겨요.' : `${FROM}에 글이 없어요.`, false, true); }
+  if (!cut) say(`${all.size}개 중 ${total}개를 옮겨요. 아래 목록을 보고 맞으면 초록 버튼을 누르세요.`, false, true);
+  if (!await press1(`${total}개 옮기기 시작`, me)) return;
+  if (n > 1) { await chrome.tabs.update(tab, { url: link.url }); await wait(1500); if (await list() === null) return; await inTab({ id: tab }, 'listLong', {}); await list(); }
+  let page = 1, moved = 0, blocked = 0;
+  while (S.run === me) {
+    const p = await readList(tab), here = STORES.map(([k]) => [k, p.l.filter(x => plan[k]?.includes(x.id) && storesOf(x.title)[0] === k).map(x => x.id)]).find(([, l]) => l.length);
+    if (!here) { if (moved < total && await turn(tab, page + 1, me)) { page++; continue; } break; }
+    const [name, idl] = here, old = await ids(), f = await main(tab, 'listRead', {}, r => r.l.length); say(`${name}으로 옮길 글 ${idl.length}개를 고르는 중이에요.`); await arm(tab, 8000);
+    const m = await on({ tab, frame: f.frameId }, 'listMove', { ids: idl });
+    if (m.s !== 'ok') { note(`${name}: ${{ gone: '목록이 바뀜', pickfail: '글을 정확히 못 고름', nomove: "'이동' 단추를 못 찾음" }[m.s] || '멈춤'}`); return say(`${{ nomove: "'이동' 단추를 못 찾아서", pickfail: '글을 정확히 고르지 못해서' }[m.s] || '목록이 바뀌어서'} 멈췄어요. 지금까지 ${moved}개를 옮겼어요.`, true, true); }
+    note(`${name}: ${idl.length}개 고르고 '이동' 누름`); let win = null, res = null, pop = ''; const e1 = Date.now() + 8000;
+    while (S.run === me && Date.now() < e1 && !res) {
+      await wait(500);
+      for (const id of [...(await ids()).filter(x => !old.includes(x)), tab]) { const x = await main(id, 'moveTo', { name }, r => r.s !== 'none' && r.s !== 'fail'); if (x) { res = x.result; win = id; break; } }
+      if (!res) pop = (await inTab({ id: tab }, 'fresh', {})).map(x => x.result.pop).find(Boolean) || pop;
+      if (pop === 'blocked') break;
+    }
+    if (S.run !== me) return;
+    if (!res && pop === 'blocked') { note(`${name}: 크롬이 이동 창을 막음`); say(blocked++ ? "크롬이 이동 창을 계속 막아요. 주소창 오른쪽 끝의 '팝업 차단됨'에서 '항상 허용'을 고른 뒤 초록 버튼을 누르세요." : '크롬이 이동 창을 막았어요. 초록 버튼을 누르면 이어서 해요.', true, true); if (!await press1(`${name}으로 ${idl.length}개 옮기기`, me)) return; continue; }
+    if (!res) note(`${name}: 이동 창을 못 찾음`); else note(`${name}: 이동 창에 ${res.s === 'ok' ? '매장 고름' : '매장을 못 고름'}`);
+    say(res?.s === 'ok' ? `${name}으로 ${idl.length}개예요. 네이버의 '${res.end}'을 누르세요. 다음은 제가 이어서 해요.` : `이동 창에서 '${name}'을 고르고 확인을 누르세요. 다음은 제가 이어서 해요.`, res?.s !== 'ok', true);
+    const e2 = Date.now() + 9e5; let gone = false, quiet = 0;        // 옮긴 글이 목록에서 사라진 것을 봐야 다음으로 간다
+    while (S.run === me && Date.now() < e2 && !gone) {
+      await wait(1000); const l = (await readList(tab)).l; if (l.length) { gone = !l.some(x => idl.includes(x.id)); quiet = 0; continue; }
+      const open = win !== tab && win && await alive(win); if (!open && ++quiet > 3) { await openList(tab, me, 1500); if (quiet > 6 && p.l.length === idl.length && !(await readList(tab)).l.length) gone = true; }
+    }
+    if (!gone) return; moved += idl.length; note(`${name}: ${idl.length}개가 목록에서 빠짐`); await openList(tab, me, 6000);
+  }
+  if (S.run !== me) return; note(`끝: ${moved}개 옮김`);
+  if (moved >= total && !cut) { S.done.moved = 1; save(); box2(...part('두 매장 이름이 있어 그대로 둔 글', both, true), ...part(`${FROM}에 그대로 둔 글`, stay)); return say(`${moved}개를 매장별로 옮겼어요.`, false, true); }
+  say(`${moved}개를 옮겼고 ${total - moved}개가 남았어요. '낙서장 글 나누기'를 한 번 더 눌러 주세요.`, true, true);
+}
+
+/* ---------- 안 쓰는 카테고리 정리 ---------- */
+const KEEP = () => [...STORES.map(([n]) => n), FROM, '게시판'];
+async function doClean(me) {
+  box2(); if (!S.done.moved) return say("먼저 '낙서장 글 나누기'를 끝내 주세요. 글이 남은 카테고리를 지우면 글까지 없어져요.", true, true);
+  S.trail = []; note('카테고리 정리 시작'); const it = S.site.find(x => x.id === 'cats'), at = await openSite(it, me); if (!at || S.run !== me) return;
+  const tab = Object.values(at)[0].tab, f = await main(tab, 'catCounts', {}, r => r.home); if (!f) return say('카테고리 화면을 못 읽었어요. 아무것도 지우지 않았어요.', true, true);
+  const l = f.result.l, keep = KEEP(), ok = l.filter(x => x.n === 0 && !x.kids && !x.shut && !keep.includes(x.name) && l.filter(y => y.name === x.name).length === 1);
+  note(`카테고리 ${l.length}개, 글 수가 보이는 것 ${l.filter(x => x.n !== null).length}개, 비어 있는 것 ${ok.length}개`);
+  if (!l.some(x => x.n !== null)) return say('화면에 글 수가 안 보여서 아무것도 지우지 않았어요.', true, true);
+  if (!ok.length) return say('비어 있는 카테고리가 없어요. 지울 것이 없어요.', false, true);
+  const boxes = ok.map(x => { const c = el('input', { type: 'checkbox', checked: true }); return { name: x.name, c, row: el('p', {}, el('label', {}, c, ` ${x.name} (글 0개)`)) }; });
+  box2(el('b', {}, '지울 카테고리'), ...boxes.map(b => b.row), el('p', {}, '예약해 둔 글은 이 숫자에 안 나올 수 있어요. 예약 글을 넣은 카테고리는 체크를 빼 주세요. 카테고리를 지우면 그 안의 글도 없어져요.'));
+  say('지울 카테고리를 확인하고 초록 버튼을 누르세요.', true, true); if (!await press1('체크한 카테고리 지우기', me)) return;
+  const go = boxes.filter(b => b.c.checked).map(b => b.name), did = [], left = []; if (!go.length) return say('체크한 것이 없어 아무것도 지우지 않았어요.');
+  for (const name of go) {
+    if (S.run !== me) return; const r = await on({ tab, frame: f.frameId }, 'catDrop', { name, keep }); let gone = r.s === 'ok';
+    if (r.s === 'wait') { say(`네이버가 '${name}' 카테고리를 지울지 물으면 읽어 보고 눌러 주세요. 이어서 할게요.`, true, true); const end = Date.now() + 120000; while (S.run === me && !gone && Date.now() < end) { await wait(700); gone = !!(await main(tab, 'catGone', { name }, x => x.gone)); } }
+    (gone ? did : left).push(name); if (!gone) { note(`카테고리: ${{ skip: '확인이 안 돼 건너뜀', nobtn: "'삭제' 단추를 못 찾음" }[r.s] || '안 지워짐'}`); if (r.s !== 'skip') break; }
+  }
+  note(`카테고리 ${did.length}개를 목록에서 뺌`); box2();
+  if (!did.length) return say('지우지 못했어요. 바뀐 것은 없어요.', true, true);
+  say(`${eul(did.join(', '))} 목록에서 뺐어요. 네이버의 '확인'을 눌러야 저장돼요. 그만두려면 누르지 말고 창을 닫으세요.${left.length ? ` 못 뺀 것: ${left.join(', ')}.` : ''}`, true, true);
+}
+async function extra(fn) { S.run = 0; await wait(900); const me = S.run = Date.now(); S.st = {}; S.step = ''; draw(); try { await fn(me); } catch (e) { if (S.run === me) { note('문제가 생겨 멈춤'); say('문제가 생겨 멈췄어요. 다시 눌러 주세요.', true); } } if (S.run === me) S.run = 0; $('pics').hidden = true; S.more = null; draw(); }
+
 async function doSite(it, me) {               // 한 번 누르면 세 화면을 차례로
   say('화면을 찾는 중이에요.'); S.trail = []; note('꾸미기 시작');
   for (const x of S.site.slice(S.site.indexOf(it))) {
@@ -547,8 +644,9 @@ async function show(m) {
 }
 $('n-blog').onclick = () => show('blog'); $('n-clip').onclick = () => show('clip'); $('n-site').onclick = () => show('site');
 $('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.full = 0; S.step = ''; S.run = 0; say(''); draw(); };
-$('go').onclick = () => { S.only = false; start(); };
-for (const b of document.querySelectorAll('#only button')) b.onclick = async () => { S.run = 0; await wait(900); S.sel.site = b.dataset.id; S.only = true; S.step = ''; start(); }; $('pics').onclick = () => { S.more?.(); };
+$('go').onclick = () => { S.only = false; box2(); start(); };
+for (const b of document.querySelectorAll('#only [data-id]')) b.onclick = async () => { S.run = 0; await wait(900); box2(); S.sel.site = b.dataset.id; S.only = true; S.step = ''; start(); }; $('pics').onclick = () => { S.more?.(); };
+$('move').onclick = () => extra(doMove); $('clean').onclick = () => extra(doClean);
 $('trailc').onclick = async e => { try { await navigator.clipboard.writeText($('trailt').textContent); e.target.textContent = '복사됨'; } catch (_) {} }; $('next').onclick = () => { S.next = 1; }; $('fix').onclick = () => fixTop();
 $('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, m === 'blog' && S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
 $('prac').onclick = async () => { S.prac = (await chrome.tabs.create({ url: 'practice.html' })).id; say('연습 화면이에요. 위 초록 버튼을 눌러 보세요. 아무것도 올라가지 않아요.'); };
