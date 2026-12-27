@@ -31,7 +31,7 @@ def req():
 
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
-            "PUBLISH_AT": "publish_at"}
+            "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated"}
 
 
 def env(name, default=""):
@@ -137,32 +137,64 @@ def youtube_upload(dest):
             "publish_at": publish_at or None})
 
 
+IG_BASES = ("https://graph.facebook.com/v21.0", "https://graph.instagram.com/v21.0")
+
+
+def ig_call(method, url, token, **kw):
+    """토큰은 주소가 아니라 헤더로만 보내요. 오류 문구에도 토큰이 섞이지 않게 해요(기록 파일이 공개라서)."""
+    try:
+        r = requests.request(method, url, headers={"Authorization": f"Bearer {token}"}, timeout=60, **kw)
+        body = r.json()
+    except (requests.RequestException, ValueError) as e:
+        raise RuntimeError(f"인스타 응답을 받지 못했어요 ({type(e).__name__})") from None
+    if r.status_code >= 400 or "error" in body:
+        err = body.get("error") or {}
+        msg = str(err.get("message", "")).replace(token, "***")[:200]
+        raise RuntimeError(f"인스타 오류 {r.status_code} (코드 {err.get('code')}/{err.get('error_subcode')}): {msg}")
+    return body
+
+
+def ig_connect(dest, token):
+    """토큰이 정해진 계정(user_id)의 것인지 확인하고, 통하는 API 주소를 돌려줘요."""
+    uid, problems = dest["user_id"], []
+    for base in IG_BASES:
+        try:
+            me = ig_call("GET", f"{base}/{uid}", token, params={"fields": "username"})
+        except RuntimeError as e:
+            problems.append(f"{base.split('/')[2]}: {e}")
+            continue
+        got = me.get("username", "")
+        if got.lower() != dest["username"].lower():
+            raise SystemExit(f"다른 인스타 계정이 연결돼 있어 멈췄어요: 토큰은 '{got}', 정해진 곳은 '{dest['username']}'")
+        return base, uid, got
+    raise SystemExit("인스타 연결을 확인하지 못했어요. " + " / ".join(problems))
+
+
 def instagram_reel(dest):
     if already_uploaded("instagram", dest["project"], env("UPLOAD_ID")):
         raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 인스타에 올라갔어요. 두 번 올리지 않아요.")
     token = env("IG_TOKEN")
     if not token:
         raise SystemExit("인스타 연결 허락(토큰)이 GitHub Secrets에 없어요: IG_TOKEN_" + dest["project"])
-    base = "https://graph.instagram.com/v21.0"
-    me = requests.get(f"{base}/me", params={"fields": "username", "access_token": token}, timeout=30)
-    me.raise_for_status()
-    got = me.json().get("username", "")
-    if got.lower() != dest["username"].lower():
-        raise SystemExit(f"다른 인스타 계정이 연결돼 있어 멈췄어요: 토큰은 '{got}', 정해진 곳은 '{dest['username']}'")
+    base, uid, got = ig_connect(dest, token)
     if env("DRY_RUN") == "true":
-        print(f"[미리 보기] 인스타 '{got}' 확인됨, 올리지 않음")
+        limit = ig_call("GET", f"{base}/{uid}/content_publishing_limit", token, params={"fields": "quota_usage"})
+        used = (limit.get("data") or [{}])[0].get("quota_usage")
+        print(f"[미리 보기] 인스타 '{got}' 확인됨 ({base.split('/')[2]}, 오늘 올린 수 {used}), 올리지 않음")
         return
-    r = requests.post(f"{base}/me/media", data={
+    if dest.get("dry_run_only"):
+        raise SystemExit(f"'{dest['label']}'은 아직 시험만 되는 계정이에요. 준비되면 accounts.json에서 dry_run_only를 지워 주세요.")
+    if env("PUBLISH_AT"):
+        raise SystemExit("인스타는 예약(publish_at)을 아직 지원하지 않아요. 바로 올리지 않고 멈췄어요.")
+    container = ig_call("POST", f"{base}/{uid}/media", token, data={
         "media_type": "REELS",
         "video_url": env("VIDEO_PUBLIC_URL"),
         "caption": env("DESCRIPTION")[:2200],
-        "access_token": token,
-    }, timeout=60)
-    r.raise_for_status()
-    container = r.json()["id"]
+        # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
+        **({"is_ai_generated": "true"} if env("AI_GENERATED") == "true" else {}),
+    })["id"]
     for _ in range(60):
-        s = requests.get(f"{base}/{container}", params={"fields": "status_code", "access_token": token}, timeout=30).json()
-        code = s.get("status_code")
+        code = ig_call("GET", f"{base}/{container}", token, params={"fields": "status_code"}).get("status_code")
         if code == "FINISHED":
             break
         if code in ("ERROR", "EXPIRED"):
@@ -170,9 +202,7 @@ def instagram_reel(dest):
         time.sleep(10)
     else:
         raise SystemExit("인스타 영상 처리가 10분 안에 끝나지 않았어요")
-    p = requests.post(f"{base}/me/media_publish", data={"creation_id": container, "access_token": token}, timeout=60)
-    p.raise_for_status()
-    mid = p.json()["id"]
+    mid = ig_call("POST", f"{base}/{uid}/media_publish", token, data={"creation_id": container})["id"]
     print(f"인스타 완료: 미디어 {mid}")
     record({"platform": "instagram", "account": dest["project"], "upload_id": env("UPLOAD_ID"), "media_id": mid})
 

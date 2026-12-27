@@ -4,16 +4,17 @@
     "ISSUEHT": {
       "name": "이슈한컷",
       "youtube": {"label": "이슈한컷", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA"},
-      "instagram": {"label": "issue_ht", "username": "issue_ht"},
+      "instagram": {"label": "issue_ht", "username": "issue_ht", "user_id": "17841437384076576"},
       "tiktok": {"label": "issue_ht", "via": "buffer", "buffer_channel_id": "6b14c8b05ead0a865d2b1760"}
     },
     "SAEBYEOK": {
       "name": "새벽뽑기",
-      "youtube": {"label": "새벽뽑기", "channel_id": "UC9_WF3hwM5W41n1Ij5LQ-7A"}
+      "youtube": {"label": "새벽뽑기", "channel_id": "UC9_WF3hwM5W41n1Ij5LQ-7A"},
+      "instagram": {"label": "saebyeokppopgi", "username": "saebyeokppopgi", "user_id": "17841455476640296"}
     },
     "HOLDEM": {
       "name": "홀덤 포스터",
-      "instagram": {"label": "glass_gyeul", "username": "glass_gyeul"}
+      "instagram": {"label": "glass_gyeul", "username": "glass_gyeul", "user_id": "17841480025537758"}
     },
     "AAILLN": {
       "name": "AAilln",

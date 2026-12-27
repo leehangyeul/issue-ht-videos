@@ -50,10 +50,11 @@ def instagram_stats(ids_by_account, sec):
         if not tok:
             continue
         for mid in ids:
-            r = requests.get(f"https://graph.instagram.com/v21.0/{mid}/insights",
-                             params={"metric": "views,likes,comments,shares", "access_token": tok}, timeout=30)
+            r = requests.get(f"https://graph.facebook.com/v21.0/{mid}/insights",
+                             params={"metric": "views,likes,comments,shares"},
+                             headers={"Authorization": f"Bearer {tok}"}, timeout=30)
             if r.status_code != 200:
-                continue
+                continue  # 조회수 읽기 권한(instagram_manage_insights)은 아직 넣지 않았어요
             vals = {m["name"]: m["values"][0]["value"] for m in r.json().get("data", [])}
             out[mid] = {"platform": "instagram", "account": acc, **vals}
     return out
