@@ -31,7 +31,7 @@ def req():
 
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
-            "PUBLISH_AT": "publish_at"}
+            "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated"}
 
 
 def env(name, default=""):
@@ -190,6 +190,8 @@ def instagram_reel(dest):
         "media_type": "REELS",
         "video_url": env("VIDEO_PUBLIC_URL"),
         "caption": env("DESCRIPTION")[:2200],
+        # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
+        **({"is_ai_generated": "true"} if env("AI_GENERATED") == "true" else {}),
     })["id"]
     for _ in range(60):
         code = ig_call("GET", f"{base}/{container}", token, params={"fields": "status_code"}).get("status_code")

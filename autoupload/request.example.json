@@ -7,5 +7,6 @@
   "privacy": "private",
   "upload_id": "test-1",
   "dry_run": false,
-  "publish_at": ""
+  "publish_at": "",
+  "ai_generated": false
 }
