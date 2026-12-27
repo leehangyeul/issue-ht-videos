@@ -1,0 +1,57 @@
+# 인스타 예약 실행. 5분마다 autoupload/ig_schedule.json을 보고 시각이 된 승인 편만 올려요.
+# GitHub 예약 실행은 몇 분 늦을 수 있어요. 토큰은 GitHub Secrets에만 있고 기록에 남지 않아요.
+# ig-schedule-test/ 가지에 올리면 게시 없이 시험만 하고 결과를 그 가지에 적어요.
+name: ig-schedule
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  push:
+    branches:
+      - "ig-schedule-test/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: autoupload
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests==2.32.3
+      - name: 시험 설정
+        if: github.event_name == 'push'
+        run: |
+          echo "SCHEDULE_DRY_RUN=true" >> "$GITHUB_ENV"
+          echo "RESULT_FILE=autoupload/ig_schedule_test_result.txt" >> "$GITHUB_ENV"
+          if [ -f autoupload/ig_schedule_test_now.txt ]; then echo "NOW_OVERRIDE=$(head -c 40 autoupload/ig_schedule_test_now.txt)" >> "$GITHUB_ENV"; fi
+      - name: 예약 확인하고 올리기
+        env:
+          IG_TOKEN_ISSUEHT: ${{ secrets.IG_TOKEN_ISSUEHT }}
+          IG_TOKEN_HOLDEM: ${{ secrets.IG_TOKEN_HOLDEM }}
+          IG_TOKEN_SAEBYEOK: ${{ secrets.IG_TOKEN_SAEBYEOK }}
+        run: python autoupload/ig_scheduled.py
+      - name: 기록 남기기
+        if: always()
+        run: |
+          git config user.name "upload-bot"
+          git config user.email "upload-bot@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            git add autoupload/ig_schedule_test_result.txt || exit 0
+            git commit -m "인스타 예약 시험 결과" || exit 0
+            git push origin HEAD:${{ github.ref_name }}
+          else
+            git add autoupload/uploads.jsonl
+            git commit -m "인스타 예약 기록" || exit 0
+            git pull --rebase origin main && git push origin HEAD:main
+          fi

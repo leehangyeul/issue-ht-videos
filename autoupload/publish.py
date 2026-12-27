@@ -62,7 +62,7 @@ def already_uploaded(platform, project, upload_id):
             except ValueError:
                 continue
             if (e.get("platform") == platform and e.get("upload_id") == upload_id
-                    and "error" not in e and project in (e.get("channel"), e.get("account"))):
+                    and "error" not in e and "skipped" not in e and project in (e.get("channel"), e.get("account"))):
                 return True
     return False
 
