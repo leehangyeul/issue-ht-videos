@@ -64,7 +64,7 @@ def media_url(it):
 
 
 def already_on_account(base, uid, token, caption):
-    """앞서 실패한 편을 다시 올리기 전에, 실제로는 올라갔는지 최근 게시물 문구로 확인해요."""
+    """올리기 전에, 실제로는 이미 올라갔는지 계정의 최근 게시물 문구로 확인해요."""
     data = ig_call("GET", f"{base}/{uid}/media", token, params={"fields": "id,caption", "limit": 25}).get("data", [])
     head = caption.strip()[:80]
     for m in data:
@@ -134,14 +134,19 @@ def main():
             if proj not in connected:
                 connected[proj] = ig_connect(dest, token)
             base, iuid, got = connected[proj]
-            if errs:
+            # 기록을 못 남긴 때도 두 번 올리지 않게, 올리기 직전에 항상 계정의 최근 게시물을 확인해요.
+            try:
                 found = already_on_account(base, iuid, token, it["caption"])
-                if found:
-                    say(f"- {uid}: 앞선 실패 뒤 확인해 보니 이미 게시돼 있음 ({found})")
-                    if not dry:
-                        record({"platform": "instagram", "account": proj, "upload_id": uid,
-                                "media_id": found, "recovered": True})
-                    continue
+            except BaseException as e:  # 확인이 안 되면 이번에는 올리지 않아요
+                say(f"- {uid}: 이미 올라갔는지 확인하지 못해 이번엔 올리지 않음 ({str(e)[:120]})")
+                failed = True
+                continue
+            if found:
+                say(f"- {uid}: 계정에 같은 문구 게시물이 이미 있어 올리지 않음 ({found})")
+                if not dry:
+                    record({"platform": "instagram", "account": proj, "upload_id": uid,
+                            "media_id": found, "recovered": True})
+                continue
             if dry:
                 say(f"- {uid}: [시험] 지금 올릴 차례 → 인스타 '{got}', {it['media_type']}")
                 if not made_test_container:

@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # 예약 실행은 늘 최신 main을 받아요(앞 실행이 남긴 기록까지 보고 두 번 올리지 않게). 시험 가지는 그 가지 그대로.
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
           sparse-checkout: autoupload
       - uses: actions/setup-python@v5
         with:
@@ -53,5 +55,9 @@ jobs:
           else
             git add autoupload/uploads.jsonl
             git commit -m "인스타 예약 기록" || exit 0
-            git pull --rebase origin main && git push origin HEAD:main
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push origin HEAD:main && exit 0
+              echo "기록 올리기 다시 시도 ($i)"; sleep $((i * 5))
+            done
+            exit 1
           fi
