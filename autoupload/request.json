@@ -1,0 +1,13 @@
+{
+  "project": "SAEBYEOK",
+  "platforms": [
+    "instagram"
+  ],
+  "video_path": "saebyeok/flashlight.mp4",
+  "title": "새벽뽑기 flashlight",
+  "description": "이해하면 무서운 손전등 🔦 두 번째 토끼는 누구 손이었을까? #공포 #이해하면무서운이야기 #로블록스 #뽑기",
+  "privacy": "public",
+  "upload_id": "ig-saebyeok-flashlight",
+  "dry_run": false,
+  "ai_generated": true
+}
