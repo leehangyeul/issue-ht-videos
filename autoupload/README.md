@@ -68,11 +68,11 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 
-1. [Meta for Developers](https://developers.facebook.com)에서 앱을 만들고
-   **Instagram API (Instagram 로그인)** 를 추가해요.
-2. 권한: `instagram_business_basic`, `instagram_business_content_publish`,
-   `instagram_business_manage_insights`. 앱 대시보드에서 계정을 연결해 토큰을 만들어요.
-3. Secrets에 `IG_TOKEN_HOLDEM`처럼 넣어요. 토큰은 60일마다 다시 만들어야 할 수 있어요.
+1. [Meta for Developers](https://developers.facebook.com)의 앱 "Gyeul Uploader"에서
+   **API setup with Unified login**을 열어요. 로그인 구성은 "Instagram Upload"예요.
+2. 권한은 `instagram_basic`, `instagram_content_publish` 두 가지예요.
+   계정 줄의 "토큰 생성"으로 토큰을 만들어요(만료 없음).
+3. Secrets에 `IG_TOKEN_HOLDEM`처럼 넣어요. 계정 번호(`user_id`)는 accounts.json에 적어요.
 
 ### 3. 이 변경을 main에 합치기
 
