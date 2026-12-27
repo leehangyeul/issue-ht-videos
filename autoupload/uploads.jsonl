@@ -2,3 +2,4 @@
 {"platform": "youtube", "project": "SAEBYEOK", "upload_id": "test-dry-saebyeok-1", "error": "accounts.json에 채널 ID가 비어 있어 멈췄어요. 이 토큰은 '새벽뽑기' (UC9_WF3hwM5W41n1Ij5LQ-7A) 채널이에요. 맞으면 이 ID를 적어 주세요.", "at": "2026-12-26T09:09:12.586755+00:00"}
 {"platform": "youtube", "project": "AAILLN", "upload_id": "test-dry-aailln-1", "error": "accounts.json에 채널 ID가 비어 있어 멈췄어요. 이 토큰은 'AAilln' (UCMtLnqZUG_2HEy8tNCOGj2w) 채널이에요. 맞으면 이 ID를 적어 주세요.", "at": "2026-12-26T09:13:21.616597+00:00"}
 {"platform": "instagram", "account": "SAEBYEOK", "upload_id": "ig-saebyeok-ep1", "media_id": "17998457334074473", "at": "2026-12-27T14:53:57.897881+00:00"}
+{"platform": "instagram", "account": "SAEBYEOK", "upload_id": "ig-saebyeok-ep2", "media_id": "18112325318458818", "at": "2026-12-27T14:55:47.887679+00:00"}
