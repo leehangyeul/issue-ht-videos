@@ -94,7 +94,33 @@ def make_container(base, uid, token, it):
     raise SystemExit("인스타 처리가 10분 안에 끝나지 않았어요")
 
 
+def pending(t):
+    """아직 안 올린 승인 편 가운데 앞으로 올릴 수 있는 것들의 publish_at 목록."""
+    out = []
+    for it in json.load(open(SCHEDULE, encoding="utf-8"))["items"]:
+        uid, proj = it["upload_id"], it["project"]
+        if not it.get("approved") or already_uploaded("instagram", proj, uid):
+            continue
+        prev = entries_for(uid, proj)
+        if any("skipped" in e for e in prev) or len([e for e in prev if "error" in e]) >= MAX_ERRORS:
+            continue
+        by = ts(it.get("post_by_at"))
+        if by and t > by:
+            continue
+        out.append(ts(it["publish_at"]))
+    return out
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("--next-wait", "--pending"):
+        t = now()
+        p = pending(t)
+        if sys.argv[1] == "--pending":
+            print(len(p))
+        else:
+            future = [x for x in p if x > t]
+            print(int((min(future) - t).total_seconds()) + 60 if future else -1)
+        return
     dry = os.environ.get("SCHEDULE_DRY_RUN") == "true"
     t = now()
     sched = json.load(open(SCHEDULE, encoding="utf-8"))["items"]

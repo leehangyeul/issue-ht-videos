@@ -1,63 +1,93 @@
-# 인스타 예약 실행. 5분마다 autoupload/ig_schedule.json을 보고 시각이 된 승인 편만 올려요.
-# GitHub 예약 실행은 몇 분 늦을 수 있어요. 토큰은 GitHub Secrets에만 있고 기록에 남지 않아요.
+# 인스타 예약 실행. autoupload/ig_schedule.json을 보고 시각이 된 승인 편만 올려요.
+# GitHub 예약 실행(cron)은 몇 시간씩 늦거나 빠지기도 해서, 한 번 돌면 다음 편 시각까지 기다렸다가 올리고
+# (한 번에 최대 5시간 20분), 남은 편이 있으면 끝날 때 자기 자신을 다시 실행해요. 남은 편이 없으면 멈춰요.
+# 토큰은 GitHub Secrets에만 있고 기록에 남지 않아요.
 # ig-schedule-test/ 가지에 올리면 게시 없이 시험만 하고 결과를 그 가지에 적어요.
 name: ig-schedule
 
 on:
   schedule:
     - cron: "*/5 * * * *"
+  workflow_dispatch:
   push:
     branches:
       - "ig-schedule-test/**"
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: publish
+  group: ig-schedule
   cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
-          # 예약 실행은 늘 최신 main을 받아요(앞 실행이 남긴 기록까지 보고 두 번 올리지 않게). 시험 가지는 그 가지 그대로.
-          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
+          # 예약·다시 실행은 늘 최신 main을 받아요(앞 실행이 남긴 기록까지 보고 두 번 올리지 않게). 시험 가지는 그 가지 그대로.
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
           sparse-checkout: autoupload
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install requests==2.32.3
-      - name: 시험 설정
+      - name: 시험
         if: github.event_name == 'push'
-        run: |
-          echo "SCHEDULE_DRY_RUN=true" >> "$GITHUB_ENV"
-          echo "RESULT_FILE=autoupload/ig_schedule_test_result.txt" >> "$GITHUB_ENV"
-          if [ -f autoupload/ig_schedule_test_now.txt ]; then echo "NOW_OVERRIDE=$(head -c 40 autoupload/ig_schedule_test_now.txt)" >> "$GITHUB_ENV"; fi
-      - name: 예약 확인하고 올리기
         env:
           IG_TOKEN_ISSUEHT: ${{ secrets.IG_TOKEN_ISSUEHT }}
           IG_TOKEN_HOLDEM: ${{ secrets.IG_TOKEN_HOLDEM }}
           IG_TOKEN_SAEBYEOK: ${{ secrets.IG_TOKEN_SAEBYEOK }}
-        run: python autoupload/ig_scheduled.py
-      - name: 기록 남기기
-        if: always()
         run: |
-          git config user.name "upload-bot"
-          git config user.email "upload-bot@users.noreply.github.com"
-          if [ "${{ github.event_name }}" = "push" ]; then
-            git add autoupload/ig_schedule_test_result.txt || exit 0
-            git commit -m "인스타 예약 시험 결과" || exit 0
-            git push origin HEAD:${{ github.ref_name }}
-          else
+          export SCHEDULE_DRY_RUN=true RESULT_FILE=autoupload/ig_schedule_test_result.txt
+          if [ -f autoupload/ig_schedule_test_now.txt ]; then export NOW_OVERRIDE="$(head -c 40 autoupload/ig_schedule_test_now.txt)"; fi
+          rc=0; python autoupload/ig_scheduled.py || rc=1
+          echo "다음 편까지(초): $(python autoupload/ig_scheduled.py --next-wait) · 남은 편: $(python autoupload/ig_scheduled.py --pending)" >> "$RESULT_FILE"
+          git config user.name "upload-bot"; git config user.email "upload-bot@users.noreply.github.com"
+          git add "$RESULT_FILE"; git commit -qm "인스타 예약 시험 결과" && git push -q origin HEAD:${{ github.ref_name }}
+          exit $rc
+      - name: 올리기, 다음 편까지 기다렸다 올리기
+        if: github.event_name != 'push'
+        env:
+          IG_TOKEN_ISSUEHT: ${{ secrets.IG_TOKEN_ISSUEHT }}
+          IG_TOKEN_HOLDEM: ${{ secrets.IG_TOKEN_HOLDEM }}
+          IG_TOKEN_SAEBYEOK: ${{ secrets.IG_TOKEN_SAEBYEOK }}
+        run: |
+          git config user.name "upload-bot"; git config user.email "upload-bot@users.noreply.github.com"
+          push_log() {
             git add autoupload/uploads.jsonl
-            git commit -m "인스타 예약 기록" || exit 0
+            git commit -qm "인스타 예약 기록" || return 0
             for i in 1 2 3 4 5; do
-              git pull --rebase origin main && git push origin HEAD:main && exit 0
+              git pull -q --rebase origin main && git push -q origin HEAD:main && return 0
               echo "기록 올리기 다시 시도 ($i)"; sleep $((i * 5))
             done
-            exit 1
+            return 1
+          }
+          rc=0
+          python autoupload/ig_scheduled.py || rc=1
+          push_log || rc=1
+          W=$(python autoupload/ig_scheduled.py --next-wait)
+          echo "다음 편까지(초): $W"
+          if [ "$W" -gt 0 ]; then
+            if [ "$W" -le 19200 ]; then
+              sleep "$W"
+              git pull -q --rebase origin main || true
+              python autoupload/ig_scheduled.py || rc=1
+              push_log || rc=1
+            else
+              sleep 19200
+            fi
           fi
+          exit $rc
+      - name: 남은 편이 있으면 다시 실행
+        if: always() && github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git pull -q --rebase origin main || true
+          N=$(python autoupload/ig_scheduled.py --pending || echo 0)
+          echo "남은 편: $N"
+          if [ "$N" -gt 0 ]; then gh workflow run ig-schedule.yml --ref main -R "$GITHUB_REPOSITORY"; fi
