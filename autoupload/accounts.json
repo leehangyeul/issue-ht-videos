@@ -3,27 +3,35 @@
   "projects": {
     "ISSUEHT": {
       "name": "이슈한컷",
-      "youtube": {"label": "이슈한컷", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA"},
-      "instagram": {"label": "issue_ht", "username": "issue_ht", "user_id": "17841437384076576"},
+      "youtube": {"label": "이슈한컷", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA",
+                  "footer": "Instagram · TikTok: issue_ht"},
+      "instagram": {"label": "issue_ht", "username": "issue_ht", "user_id": "17841437384076576",
+                    "footer": "YouTube: 이슈한컷 · TikTok: issue_ht"},
       "tiktok": {"label": "issue_ht", "via": "buffer", "buffer_channel_id": "6b14c8b05ead0a865d2b1760"}
     },
     "SAEBYEOK": {
       "name": "새벽뽑기",
-      "youtube": {"label": "새벽뽑기", "channel_id": "UC9_WF3hwM5W41n1Ij5LQ-7A"},
-      "instagram": {"label": "saebyeokppopgi", "username": "saebyeokppopgi", "user_id": "17841455476640296"}
+      "youtube": {"label": "새벽뽑기", "channel_id": "UC9_WF3hwM5W41n1Ij5LQ-7A",
+                  "footer": "Instagram · TikTok: saebyeokppopgi"},
+      "instagram": {"label": "saebyeokppopgi", "username": "saebyeokppopgi", "user_id": "17841455476640296",
+                    "footer": "YouTube · TikTok: saebyeokppopgi"}
     },
     "HOLDEM": {
       "name": "홀덤 포스터",
-      "instagram": {"label": "glass_gyeul", "username": "glass_gyeul", "user_id": "17841480025537758"}
+      "instagram": {"label": "glass_gyeul", "username": "glass_gyeul", "user_id": "17841480025537758",
+                    "footer": "YouTube: AAilln"}
     },
     "AAILLN": {
       "name": "AAilln",
-      "youtube": {"label": "AAilln", "channel_id": "UCMtLnqZUG_2HEy8tNCOGj2w"}
+      "youtube": {"label": "AAilln", "channel_id": "UCMtLnqZUG_2HEy8tNCOGj2w",
+                  "footer": "Instagram: glass_gyeul"}
     },
     "STOCK": {
       "name": "주식 자동화",
-      "youtube": {"label": "돈맡긴AI", "channel_id": "UC9WIrra-Zcs4mU_sQAtAQeg"},
-      "instagram": {"label": "donmatginai", "username": "donmatginai", "user_id": "17841410553515013"}
+      "youtube": {"label": "돈맡긴AI", "channel_id": "UC9WIrra-Zcs4mU_sQAtAQeg",
+                  "footer": "Instagram: donmatginai"},
+      "instagram": {"label": "donmatginai", "username": "donmatginai", "user_id": "17841410553515013",
+                    "footer": "YouTube: donmatginai"}
     }
   }
 }
