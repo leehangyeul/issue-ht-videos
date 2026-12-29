@@ -112,7 +112,7 @@ def youtube_text(dest):
     snippet = {
         "title": env("TITLE")[:100],
         "description": full_text(5000, env("DESCRIPTION"), eng, footer),
-        "categoryId": "25",
+        "categoryId": dest.get("category_id", "25"),  # 25는 뉴스·정치. 다르면 accounts.json에 적어요
     }
     if not eng:
         return snippet, {}
@@ -171,6 +171,8 @@ def youtube_upload(dest):
         "status": {
             "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
+            # AI 사용 표시(유튜브의 "AI 사용" 예). request.json에 "ai_generated": true면 켜요.
+            **({"containsSyntheticMedia": True} if env("AI_GENERATED") == "true" else {}),
             **({"publishAt": when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at else {}),
         },
     }
@@ -184,9 +186,13 @@ def youtube_upload(dest):
     vid = resp["id"]
     got = resp.get("status", {}).get("privacyStatus")
     print(f"유튜브 완료: https://youtube.com/shorts/{vid} (공개 상태: {got})")
+    # 유튜브는 AI 표시를 올릴 때의 답에서만 알려 줘요. 나중에는 읽을 수 없어서 기록에 남겨요.
+    ai_label = resp.get("status", {}).get("containsSyntheticMedia") is True
+    if env("AI_GENERATED") == "true" and not ai_label:
+        print("주의: AI 표시를 켜 달라고 했지만 유튜브 답에 없어요. 유튜브 스튜디오에서 확인해 주세요.")
     record({"platform": "youtube", "channel": dest["project"], "upload_id": env("UPLOAD_ID"),
             "video_id": vid, "privacy_requested": privacy, "privacy_result": got,
-            "publish_at": publish_at or None})
+            "publish_at": publish_at or None, "ai_label": ai_label})
 
 
 IG_BASES = ("https://graph.facebook.com/v21.0", "https://graph.instagram.com/v21.0")
