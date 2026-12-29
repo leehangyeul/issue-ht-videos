@@ -67,11 +67,17 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 
-1. [Meta for Developers](https://developers.facebook.com)의 앱 "Gyeul Uploader"에서
-   **API setup with Unified login**을 열어요. 로그인 구성은 "Instagram Upload"예요.
-2. 권한은 `instagram_basic`, `instagram_content_publish` 두 가지예요.
-   계정 줄의 "토큰 생성"으로 토큰을 만들어요(만료 없음).
-3. Secrets에 `IG_TOKEN_HOLDEM`처럼 넣어요. 계정 번호(`user_id`)는 accounts.json에 적어요.
+이미 연결된 issue_ht, glass_gyeul, saebyeokppopgi의 토큰은 그대로 두면 돼요. 새 계정을 더해도 끊기지 않아요.
+새 계정(예: `STOCK`)은 accounts.json에 `username`, `user_id`가 비어 있고 `dry_run_only`가 켜진 채로 먼저 들어가요. 이 상태에서는 아무것도 올라가지 않아요.
+
+gyeul님이 누를 것 (Claude가 PC 크롬에 화면을 열고 채워 둬요):
+1. 인스타 앱에서 새 계정 → **설정 → 계정 유형 및 도구 → 프로페셔널 계정으로 전환 → 크리에이터**. 페이스북 페이지는 연결하지 않아도 돼요.
+2. Meta 개발자 앱 "Gyeul Uploader" **앱 역할 → Instagram 테스터 추가** 화면(아이디를 넣어 둠)에서 **제출**.
+3. 새 계정으로 로그인한 인스타 웹 **설정 → 앱 및 웹사이트 → 테스터 초대** → **수락**.
+4. 로그인 구성 "Instagram Upload"에서 새 계정의 **토큰 생성** → 복사 → GitHub 새 비밀 탭(이름 `IG_TOKEN_STOCK`을 넣어 둠) **Secret** 칸에 붙여 넣기 → **Add secret**.
+5. 채팅에 "저장했어"라고만 해 주세요.
+
+그다음 Claude가 계정 번호(user_id)와 최종 아이디를 accounts.json에 적고, 게시 없는 미리 보기로 확인한 뒤 `dry_run_only`를 지워요.
 
 ### 3. 이 변경을 main에 합치기
 

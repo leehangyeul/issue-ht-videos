@@ -22,7 +22,8 @@
     },
     "STOCK": {
       "name": "주식 자동화",
-      "youtube": {"label": "주식 자동화 채널", "channel_id": ""}
+      "youtube": {"label": "주식 자동화 채널", "channel_id": ""},
+      "instagram": {"label": "돈맡긴AI 인스타(아이디 확정 전)", "username": "", "user_id": "", "dry_run_only": true}
     }
   }
 }
