@@ -18,6 +18,7 @@ on:
       - "autoupload/ig_schedule.json"
       - "autoupload/ig_scheduled.py"
       - ".github/workflows/ig-schedule.yml"
+      - "autoupload/ig_schedule_test_now.txt"
 
 permissions:
   contents: write
