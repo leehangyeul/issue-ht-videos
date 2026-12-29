@@ -113,6 +113,13 @@ request.json에 `"cover_path": "saebyeok/영상이름_cover.jpg"`처럼 적고, 
 - `dry_run=true`면 게시하지 않고, 인스타가 영상과 커버를 받는지까지 확인해요.
 - 유튜브 썸네일은 여기서 넣지 않아요(스튜디오에서). 이미 올린 릴스와 예약(ig_schedule.json)에는 쓰지 못해요.
 
+## 유튜브 AI 표시와 영상 분류
+
+- request.json에 `"ai_generated": true`를 적으면 인스타뿐 아니라 유튜브에도 AI 표시를 켜서 올려요.
+  유튜브가 켰다고 답했는지는 uploads.jsonl의 `ai_label`에 남아요. 나중에는 유튜브에서 다시 읽을 수 없어요.
+- 분류는 accounts.json의 `youtube.category_id`로 정해요. 새벽뽑기는 20(게임), 적지 않은 채널은 25(뉴스·정치)예요.
+- 이미 올라간 영상은 바뀌지 않아요. 유튜브 스튜디오에서 고쳐요.
+
 ## 알아 두실 점
 
 - 이 저장소는 공개라서, 올리기 전 영상과 accounts.json(프로젝트↔계정 이름 연결, Buffer 채널 번호),
