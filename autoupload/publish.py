@@ -6,6 +6,7 @@ GitHub Actions에서만 돌아요. 비밀번호는 쓰지 않고, gyeul님이 Gi
 import datetime
 import json
 import os
+import re
 import sys
 import time
 
@@ -31,7 +32,8 @@ def req():
 
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
-            "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated"}
+            "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated",
+            "VIDEO_PATH": "video_path", "COVER_PATH": "cover_path"}
 
 
 def env(name, default=""):
@@ -170,6 +172,54 @@ def ig_connect(dest, token):
     raise SystemExit("인스타 연결을 확인하지 못했어요. " + " / ".join(problems))
 
 
+def cover_url():
+    """request.json의 cover_path(커버 그림)를 인스타가 가져갈 공개 주소로 바꿔요. 안 적었으면 빈 값.
+
+    그림은 영상과 같은 upload/ 브랜치에 넣어요. 못 쓰는 그림이면 커버 없이 올리지 않고 멈춰요.
+    """
+    path = env("COVER_PATH")
+    if not path:
+        return ""
+    if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}\.jpe?g", path) or ".." in path:
+        raise SystemExit("cover_path가 올바르지 않아요. 영문 이름의 .jpg 그림만 돼요: " + path[:200])
+    video, public = env("VIDEO_PATH"), env("VIDEO_PUBLIC_URL")
+    if not video or not public.endswith("/" + video):
+        raise SystemExit("커버 그림의 주소를 만들지 못했어요")
+    url = public[: -len(video)] + path
+    try:
+        r = requests.get(url, timeout=60)
+    except requests.RequestException as e:
+        raise SystemExit(f"커버 그림을 확인하지 못했어요 ({type(e).__name__})") from None
+    if r.status_code != 200:
+        raise SystemExit(f"커버 그림을 찾지 못했어요({r.status_code}). 영상과 같은 브랜치에 넣어 주세요: {path}")
+    if not r.content.startswith(b"\xff\xd8\xff"):
+        raise SystemExit("커버 그림이 JPG 파일이 아니에요: " + path)
+    if len(r.content) > 8 * 1024 * 1024:
+        raise SystemExit("커버 그림이 8MB를 넘어요: " + path)
+    return url
+
+
+def ig_container(base, uid, token, cover=""):
+    """릴스를 올릴 준비를 하고, 인스타 처리가 끝나면 번호를 돌려줘요. 아직 공개되지는 않아요."""
+    container = ig_call("POST", f"{base}/{uid}/media", token, data={
+        "media_type": "REELS",
+        "video_url": env("VIDEO_PUBLIC_URL"),
+        "caption": env("DESCRIPTION")[:2200],
+        # 커버 그림. request.json에 cover_path가 있을 때만 보내요.
+        **({"cover_url": cover} if cover else {}),
+        # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
+        **({"is_ai_generated": "true"} if env("AI_GENERATED") == "true" else {}),
+    })["id"]
+    for _ in range(60):
+        code = ig_call("GET", f"{base}/{container}", token, params={"fields": "status_code"}).get("status_code")
+        if code == "FINISHED":
+            return container
+        if code in ("ERROR", "EXPIRED"):
+            raise SystemExit(f"인스타가 영상을 처리하지 못했어요: {code}")
+        time.sleep(10)
+    raise SystemExit("인스타 영상 처리가 10분 안에 끝나지 않았어요")
+
+
 def instagram_reel(dest):
     if already_uploaded("instagram", dest["project"], env("UPLOAD_ID")):
         raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 인스타에 올라갔어요. 두 번 올리지 않아요.")
@@ -177,31 +227,20 @@ def instagram_reel(dest):
     if not token:
         raise SystemExit("인스타 연결 허락(토큰)이 GitHub Secrets에 없어요: IG_TOKEN_" + dest["project"])
     base, uid, got = ig_connect(dest, token)
+    cover = cover_url()
     if env("DRY_RUN") == "true":
         limit = ig_call("GET", f"{base}/{uid}/content_publishing_limit", token, params={"fields": "quota_usage"})
         used = (limit.get("data") or [{}])[0].get("quota_usage")
         print(f"[미리 보기] 인스타 '{got}' 확인됨 ({base.split('/')[2]}, 오늘 올린 수 {used}), 올리지 않음")
+        if cover:
+            ig_container(base, uid, token, cover)
+            print("[미리 보기] 인스타가 영상과 커버 그림을 받았어요. 게시하지 않았고, 준비한 것은 24시간 뒤 사라져요")
         return
     if dest.get("dry_run_only"):
         raise SystemExit(f"'{dest['label']}'은 아직 시험만 되는 계정이에요. 준비되면 accounts.json에서 dry_run_only를 지워 주세요.")
     if env("PUBLISH_AT"):
         raise SystemExit("인스타는 예약(publish_at)을 아직 지원하지 않아요. 바로 올리지 않고 멈췄어요.")
-    container = ig_call("POST", f"{base}/{uid}/media", token, data={
-        "media_type": "REELS",
-        "video_url": env("VIDEO_PUBLIC_URL"),
-        "caption": env("DESCRIPTION")[:2200],
-        # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
-        **({"is_ai_generated": "true"} if env("AI_GENERATED") == "true" else {}),
-    })["id"]
-    for _ in range(60):
-        code = ig_call("GET", f"{base}/{container}", token, params={"fields": "status_code"}).get("status_code")
-        if code == "FINISHED":
-            break
-        if code in ("ERROR", "EXPIRED"):
-            raise SystemExit(f"인스타가 영상을 처리하지 못했어요: {code}")
-        time.sleep(10)
-    else:
-        raise SystemExit("인스타 영상 처리가 10분 안에 끝나지 않았어요")
+    container = ig_container(base, uid, token, cover)
     mid = ig_call("POST", f"{base}/{uid}/media_publish", token, data={"creation_id": container})["id"]
     print(f"인스타 완료: 미디어 {mid}")
     record({"platform": "instagram", "account": dest["project"], "upload_id": env("UPLOAD_ID"), "media_id": mid})
