@@ -16,3 +16,4 @@
 {"platform": "instagram", "project": "ISSUEHT", "upload_id": "ig-dry-ISSUEHT-1229", "error": "인스타 연결을 확인하지 못했어요. graph.facebook.com: 인스타 오류 400 (코드 200/5258005): API access blocked. / graph.instagram.com: 인스타 오류 401 (코드 190/None): Invalid OAuth access token - Cannot parse access token", "at": "2026-12-29T09:44:04.895521+00:00"}
 {"platform": "youtube", "channel": "ISSUEHT", "upload_id": "issueht-yt-1229-1", "video_id": "GP6fXle-VdY", "privacy_requested": "public", "privacy_result": "public", "publish_at": null, "at": "2026-12-29T10:30:43.725078+00:00"}
 {"platform": "youtube", "channel": "ISSUEHT", "upload_id": "issueht-yt-1229-2", "video_id": "5WxN81FQBt4", "privacy_requested": "private", "privacy_result": "private", "publish_at": "2026-12-29T21:30:00+09:00", "at": "2026-12-29T10:31:55.990651+00:00"}
+{"platform": "instagram", "account": "ISSUEHT", "upload_id": "issueht-ig-1229-1", "media_id": "17990680557134106", "at": "2026-12-29T11:01:36.710546+00:00"}
