@@ -26,3 +26,4 @@
 {"platform": "youtube", "channel": "ISSUEHT", "upload_id": "issueht-yt-1229-longform", "video_id": "A1Ba1I3LuF8", "privacy_requested": "private", "privacy_result": "private", "publish_at": "2027-01-02T20:00:00+09:00", "at": "2026-12-29T14:29:10.096932+00:00"}
 {"platform": "youtube", "project": "STOCK", "upload_id": "test-dry-stock-1", "error": "accounts.json에 채널 ID가 비어 있어 멈췄어요. 이 토큰은 '돈맡긴AI' (UC9WIrra-Zcs4mU_sQAtAQeg) 채널이에요. 맞으면 이 ID를 적어 주세요.", "at": "2026-12-29T14:53:34.570530+00:00"}
 {"platform": "youtube", "channel": "ISSUEHT", "upload_id": "issueht-yt-1230-approval-1", "video_id": "dNtJRqu-dy8", "privacy_requested": "public", "privacy_result": "public", "publish_at": null, "at": "2026-12-29T15:10:42.444312+00:00"}
+{"platform": "instagram", "account": "ISSUEHT", "upload_id": "issueht-ig-1230-approval-1", "media_id": "18087986012392702", "at": "2026-12-29T15:12:53.654720+00:00"}
