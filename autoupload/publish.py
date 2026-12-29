@@ -158,7 +158,9 @@ def ig_call(method, url, token, **kw):
 
 def ig_connect(dest, token):
     """토큰이 정해진 계정(user_id)의 것인지 확인하고, 통하는 API 주소를 돌려줘요."""
-    uid, problems = dest["user_id"], []
+    uid, problems = (dest.get("user_id") or "").strip(), []
+    if not uid or not (dest.get("username") or "").strip():
+        raise SystemExit(f"'{dest['label']}'은 계정 번호나 아이디가 accounts.json에 아직 없어 멈췄어요. 확인되면 적어 주세요.")
     for base in IG_BASES:
         try:
             me = ig_call("GET", f"{base}/{uid}", token, params={"fields": "username"})

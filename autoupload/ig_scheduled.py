@@ -204,6 +204,8 @@ def main():
             continue
         try:
             dest = resolve(proj, "instagram")[0]
+            if dest.get("dry_run_only") and not dry:
+                raise SystemExit(f"'{dest['label']}'은 아직 시험만 되는 계정이라 올리지 않아요")
             token = os.environ.get(f"IG_TOKEN_{proj}", "").strip()
             if not token:
                 raise SystemExit(f"GitHub Secrets에 IG_TOKEN_{proj}가 없어요")
