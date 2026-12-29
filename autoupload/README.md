@@ -5,12 +5,12 @@
 **PC가 꺼져 있어도** 올라가요.
 
 **main에 합치기만 해서는 아무것도 올라가지 않아요.** publish는 upload/ 브랜치에서만 돌고,
-합친 뒤 매일 오전 9시에 도는 stats 작업은 조회수 파일만 고쳐요.
+합친 뒤 저녁마다 도는 stats 작업은 조회수 파일만 고쳐요.
 
 ```
 채팅 "올리자" → Claude가 영상 + request.json을 upload/ 브랜치에 올림 → publish 작업 자동 실행
             → 유튜브(공식 API) · 인스타(Meta 공식 API) 업로드 → uploads.jsonl 기록
-매일 오전 9시 → stats 작업 → stats.json에 조회수 저장 → Claude가 한눈에 보여 드림
+매일 저녁 → stats 작업 → stats.json에 모든 계정 구독자·팔로워·조회수 저장 → 밤 11시 통합 보고가 읽음
 틱톡은 Buffer, 네이버는 휴대폰 업로드 페이지(직접 탭)
 ```
 
