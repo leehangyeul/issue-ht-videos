@@ -54,17 +54,16 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 **C. 채널 허용 (채널마다)**
 
-8. [OAuth Playground](https://developers.google.com/oauthplayground) → 오른쪽 위 **톱니바퀴** →
-   **Use your own OAuth credentials** 체크 → 클라이언트 ID·보안 비밀 붙여 넣기 → 닫기.
-9. 왼쪽 맨 아래 입력칸에 아래 두 줄을 넣고 **Authorize APIs**:
-   `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
-10. 구글 계정 → **이슈한컷 채널** 선택 → "확인되지 않은 앱" 화면에서 **고급 → upload-system(으)로 이동** → **계속/허용**.
-    내가 만든 앱이라 괜찮아요.
-11. **Exchange authorization code for tokens** → 나온 **Refresh token**을 복사 →
-    GitHub Secrets에 `YT_REFRESH_TOKEN_ISSUEHT`로 저장.
-12. 채팅에 "연결했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
+새 채널은 accounts.json에 프로젝트 키(예: `STOCK`)를 먼저 적어요. Claude가 PC 크롬에 OAuth Playground(클라이언트 ID·권한 두 줄을 넣어 둠)와 GitHub 새 비밀 화면(이름을 넣어 둠)을 열어 두면, gyeul님은 아래만 누르면 돼요.
 
-다른 채널은 8~11번만 반복하고, 이름을 `YT_REFRESH_TOKEN_SAEBYEOK`, `YT_REFRESH_TOKEN_AAILLN`처럼 프로젝트 키로 바꿔요.
+8. Playground 탭 오른쪽 위 **톱니바퀴** → 비어 있는 **OAuth Client secret** 칸에 보안 비밀을 붙여 넣기 → **Close**.
+9. 왼쪽 아래 **Authorize APIs**.
+10. 구글 계정 → **새 채널** 선택 → "확인되지 않은 앱"이 나오면 **고급 → upload-system(으)로 이동** → **계속**. 내가 만든 앱이라 괜찮아요.
+11. **Exchange authorization code for tokens** → 나온 **Refresh token** 복사 → GitHub 새 비밀 탭의 **Secret** 칸에 붙여 넣기 → **Add secret**.
+12. 채팅에 "저장했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
+
+비밀 이름은 `YT_REFRESH_TOKEN_` 뒤에 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `YT_REFRESH_TOKEN_SAEBYEOK`, `YT_REFRESH_TOKEN_AAILLN`, `YT_REFRESH_TOKEN_STOCK`.
+저장한 뒤 Claude가 게시 없는 미리 보기로 토큰이 어느 채널 것인지 확인하고, 그 channel_id를 accounts.json에 적어요. 적기 전에는 그 채널로 올라가지 않아요.
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 

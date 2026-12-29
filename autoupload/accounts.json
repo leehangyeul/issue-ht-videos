@@ -19,6 +19,10 @@
     "AAILLN": {
       "name": "AAilln",
       "youtube": {"label": "AAilln", "channel_id": "UCMtLnqZUG_2HEy8tNCOGj2w"}
+    },
+    "STOCK": {
+      "name": "주식 자동화",
+      "youtube": {"label": "주식 자동화 채널", "channel_id": ""}
     }
   }
 }
