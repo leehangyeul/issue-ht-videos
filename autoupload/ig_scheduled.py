@@ -94,38 +94,77 @@ def make_container(base, uid, token, it):
     raise SystemExit("인스타 처리가 10분 안에 끝나지 않았어요")
 
 
+GAP_MIN = int(os.environ.get("IG_GAP_MIN", "60"))  # 같은 계정에 연달아 올리지 않게 두는 간격(분)
+BLOCK_MARK = os.path.join(HERE, ".ig_blocked")
+BLOCK_RETRY_SEC = 3600  # 메타가 막았을 때 다시 확인하는 간격
+
+
+def is_block(text):
+    """메타가 계정 접속 자체를 막은 오류(편 문제 아님). 편의 실패 횟수에 세지 않아요."""
+    text = str(text)
+    return "5258005" in text or "API access blocked" in text
+
+
+def real_errors(prev):
+    return [e for e in prev if "error" in e and not is_block(e["error"])]
+
+
+def last_post(proj):
+    """그 계정에 마지막으로 올라간 시각("올리자"로 올린 것도 포함)."""
+    times = [ts(e["at"]) for e in log_entries() if e.get("platform") == "instagram" and "media_id" in e
+             and not e.get("recovered") and proj in (e.get("account"), e.get("project")) and e.get("at")]
+    return max(times) if times else None
+
+
+def ready_at(proj, at):
+    """간격을 지킨 채로 올릴 수 있는 가장 이른 시각."""
+    lp = last_post(proj)
+    gap = lp + datetime.timedelta(minutes=GAP_MIN) if lp else at
+    return max(at, gap)
+
+
 def pending(t):
-    """아직 안 올린 승인 편 가운데 앞으로 올릴 수 있는 것들의 publish_at 목록."""
+    """아직 안 올린 승인 편: (프로젝트, publish_at) 목록."""
     out = []
     for it in json.load(open(SCHEDULE, encoding="utf-8"))["items"]:
         uid, proj = it["upload_id"], it["project"]
         if not it.get("approved") or already_uploaded("instagram", proj, uid):
             continue
         prev = entries_for(uid, proj)
-        if any("skipped" in e for e in prev) or len([e for e in prev if "error" in e]) >= MAX_ERRORS:
+        if any("skipped" in e for e in prev) or len(real_errors(prev)) >= MAX_ERRORS:
             continue
         by = ts(it.get("post_by_at"))
         if by and t > by:
             continue
-        out.append(ts(it["publish_at"]))
+        out.append((proj, ts(it["publish_at"])))
     return out
+
+
+def next_wait(t):
+    if os.path.isfile(BLOCK_MARK):
+        return BLOCK_RETRY_SEC
+    p = pending(t)
+    if not p:
+        return -1
+    first = {}
+    for proj, at in sorted(p, key=lambda x: x[1]):  # 계정마다 가장 앞 편
+        first.setdefault(proj, at)
+    nxt = min(ready_at(proj, at) for proj, at in first.items())
+    return max(int((nxt - t).total_seconds()), 0) + 60
 
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ("--next-wait", "--pending"):
         t = now()
-        p = pending(t)
-        if sys.argv[1] == "--pending":
-            print(len(p))
-        else:
-            future = [x for x in p if x > t]
-            print(int((min(future) - t).total_seconds()) + 60 if future else -1)
+        print(len(pending(t)) if sys.argv[1] == "--pending" else next_wait(t))
         return
     dry = os.environ.get("SCHEDULE_DRY_RUN") == "true"
     t = now()
-    sched = json.load(open(SCHEDULE, encoding="utf-8"))["items"]
-    say(f"{'[시험] ' if dry else ''}지금 {t.isoformat()} · 시간표 {len(sched)}편")
-    connected, failed, made_test_container = {}, False, False
+    if os.path.isfile(BLOCK_MARK):
+        os.remove(BLOCK_MARK)
+    sched = sorted(json.load(open(SCHEDULE, encoding="utf-8"))["items"], key=lambda x: x["publish_at"])
+    say(f"{'[시험] ' if dry else ''}지금 {t.isoformat()} · 시간표 {len(sched)}편 · 간격 {GAP_MIN}분")
+    connected, failed, made_test_container, posted, blocked = {}, False, False, set(), set()
     for it in sched:
         uid, proj = it["upload_id"], it["project"]
         if not it.get("approved"):
@@ -148,9 +187,20 @@ def main():
         if any("skipped" in e for e in prev):
             say(f"- {uid}: 앞서 건너뛴 편이라 올리지 않음")
             continue
-        errs = [e for e in prev if "error" in e]
+        errs = real_errors(prev)
         if len(errs) >= MAX_ERRORS:
             say(f"- {uid}: {len(errs)}번 실패해서 멈춤, 사람이 확인해야 함")
+            continue
+        if proj in blocked:
+            say(f"- {uid}: 메타가 접속을 막고 있어 기다림")
+            continue
+        if proj in posted:
+            say(f"- {uid}: 이번엔 한 편만 올리고, {GAP_MIN}분 뒤에 올림")
+            continue
+        ra = ready_at(proj, at)
+        if not dry and t < ra:
+            say(f"- {uid}: 앞 편과 {GAP_MIN}분 간격을 두려고 기다림 ({ra.isoformat()})")
+            posted.add(proj)
             continue
         try:
             dest = resolve(proj, "instagram")[0]
@@ -158,7 +208,16 @@ def main():
             if not token:
                 raise SystemExit(f"GitHub Secrets에 IG_TOKEN_{proj}가 없어요")
             if proj not in connected:
-                connected[proj] = ig_connect(dest, token)
+                try:
+                    connected[proj] = ig_connect(dest, token)
+                except BaseException as e:
+                    if is_block(e):  # 계정이 막힌 것은 편 실패로 세지 않고 기록도 남기지 않아요
+                        blocked.add(proj)
+                        open(BLOCK_MARK, "w").close()
+                        say(f"- {uid}: 메타가 접속을 막고 있어(계정 확인 필요) 이번엔 올리지 않음")
+                        failed = True
+                        continue
+                    raise
             base, iuid, got = connected[proj]
             # 기록을 못 남긴 때도 두 번 올리지 않게, 올리기 직전에 항상 계정의 최근 게시물을 확인해요.
             try:
@@ -166,6 +225,9 @@ def main():
             except BaseException as e:  # 확인이 안 되면 이번에는 올리지 않아요
                 say(f"- {uid}: 이미 올라갔는지 확인하지 못해 이번엔 올리지 않음 ({str(e)[:120]})")
                 failed = True
+                if is_block(e):
+                    blocked.add(proj)
+                    open(BLOCK_MARK, "w").close()
                 continue
             if found:
                 say(f"- {uid}: 계정에 같은 문구 게시물이 이미 있어 올리지 않음 ({found})")
@@ -184,13 +246,17 @@ def main():
             mid = ig_call("POST", f"{base}/{iuid}/media_publish", token, data={"creation_id": cid})["id"]
             say(f"- {uid}: 게시 완료 ({got}, 미디어 {mid})")
             record({"platform": "instagram", "account": proj, "upload_id": uid, "media_id": mid})
+            posted.add(proj)
         except (BaseException) as e:  # 한 편이 실패해도 다음 편은 계속
             if isinstance(e, KeyboardInterrupt):
                 raise
             msg = str(e)[:300]
             say(f"- {uid}: 실패 {msg}")
             failed = True
-            if not dry:
+            if is_block(msg):
+                blocked.add(proj)
+                open(BLOCK_MARK, "w").close()
+            elif not dry:
                 record({"platform": "instagram", "account": proj, "upload_id": uid, "error": msg})
     if dry and os.environ.get("RESULT_FILE"):
         with open(os.environ["RESULT_FILE"], "w", encoding="utf-8") as f:
