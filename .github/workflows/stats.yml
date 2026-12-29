@@ -1,13 +1,31 @@
-# 매일 오전 9시(한국)에 올린 영상의 조회수를 모아 autoupload/stats.json에 저장해요.
+# 모든 계정의 공개 숫자(구독자·팔로워·조회수)를 모아 autoupload/stats.json에 저장해요.
+# 매일 밤 통합 보고가 이 파일을 읽어요. 하루 한 번짜리 예약은 자주 빠져서 저녁에 여러 번 걸고,
+# ig-schedule이 끝날 때도 불러요. 세 시간 안에 모은 숫자가 있으면 그냥 지나가요.
 name: stats
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "7 12 * * *"
+    - cron: "23 13 * * *"
+    - cron: "41 13 * * *"
+    - cron: "17 22 * * *"
+  workflow_run:
+    workflows: [ig-schedule]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "autoupload/stats.py"
+      - ".github/workflows/stats.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
 
 jobs:
   stats:
@@ -15,20 +33,35 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: autoupload
+      - name: 세 시간 안에 모은 숫자가 있으면 건너뛰기
+        id: fresh
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_run'
+        run: |
+          at=$(jq -r '.updated // empty' autoupload/stats.json 2>/dev/null || true)
+          if [ -n "$at" ] && [ $(( $(date +%s) - $(date -d "$at" +%s) )) -lt 10800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
+        if: steps.fresh.outputs.skip != 'true'
         with:
           python-version: "3.12"
-      - run: pip install -r autoupload/requirements.txt
-      - name: 조회수 모으기
+      - if: steps.fresh.outputs.skip != 'true'
+        run: pip install -r autoupload/requirements.txt
+      - name: 숫자 모으기
+        if: steps.fresh.outputs.skip != 'true'
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           SECRETS_JSON: ${{ toJSON(secrets) }}
         run: python autoupload/stats.py
       - name: 저장
+        if: steps.fresh.outputs.skip != 'true'
         run: |
           git config user.name "upload-bot"
           git config user.email "upload-bot@users.noreply.github.com"
           git add autoupload/stats.json
-          git commit -m "조회수 갱신" || exit 0
-          git pull --rebase && git push
+          git diff --cached --quiet && exit 0
+          git commit -m "조회수 갱신"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
