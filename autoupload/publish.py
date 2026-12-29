@@ -33,7 +33,8 @@ def req():
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
             "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated",
-            "VIDEO_PATH": "video_path", "COVER_PATH": "cover_path"}
+            "VIDEO_PATH": "video_path", "COVER_PATH": "cover_path",
+            "TITLE_EN": "title_en", "DESCRIPTION_EN": "description_en"}
 
 
 def env(name, default=""):
@@ -45,6 +46,42 @@ def env(name, default=""):
             v = ",".join(v)
         return str(v).strip()
     return os.environ.get(name, default).strip()
+
+
+def english():
+    """request.json의 영어 제목·설명. 둘 다 없으면 None(예전처럼 한국어만), 하나만 있으면 멈춰요."""
+    title, desc = env("TITLE_EN"), env("DESCRIPTION_EN")
+    if not title and not desc:
+        return None
+    if not title or not desc:
+        raise SystemExit("영어 제목(title_en)과 영어 설명(description_en)은 둘 다 적어 주세요")
+    if len(title) > 100:
+        raise SystemExit(f"영어 제목이 100자를 넘어요({len(title)}자)")
+    return {"title": title, "description": desc}
+
+
+def is_tag_line(line):
+    words = line.split()
+    return bool(words) and all(w.startswith("#") and len(w) > 1 for w in words)
+
+
+def full_text(limit, korean, eng=None, footer=""):
+    """한국어 설명 → 영어 설명 → 다른 계정 안내 → 해시태그 순서로 이어요. 길면 자르지 않고 멈춰요.
+
+    영어도 안내도 없으면 예전과 똑같이 한국어 설명을 limit까지만 써요.
+    """
+    if not eng and not footer:
+        return korean[:limit]
+    lines, tags = korean.rstrip().split("\n"), []
+    while lines and (is_tag_line(lines[-1]) or not lines[-1].strip()):
+        line = lines.pop()
+        if line.strip():
+            tags.insert(0, line.strip())
+    parts = ["\n".join(lines).strip(), eng["description"] if eng else "", footer, "\n".join(tags)]
+    text = "\n\n".join(p for p in parts if p)
+    if len(text) > limit:
+        raise SystemExit(f"설명이 {limit}자를 넘어요({len(text)}자). 한국어나 영어 설명을 줄여 주세요.")
+    return text
 
 
 def record(entry):
@@ -67,6 +104,20 @@ def already_uploaded(platform, project, upload_id):
                     and "error" not in e and "skipped" not in e and project in (e.get("channel"), e.get("account"))):
                 return True
     return False
+
+
+def youtube_text(dest):
+    """유튜브에 넣을 제목·설명과 영어판. 영어판은 유튜브 언어를 영어로 쓰는 사람에게 보여요."""
+    eng, footer = english(), dest.get("footer", "")
+    snippet = {
+        "title": env("TITLE")[:100],
+        "description": full_text(5000, env("DESCRIPTION"), eng, footer),
+        "categoryId": dest.get("category_id", "25"),  # 25는 뉴스·정치. 다르면 accounts.json에 적어요
+    }
+    if not eng:
+        return snippet, {}
+    snippet["defaultLanguage"] = snippet["defaultAudioLanguage"] = "ko"
+    return snippet, {"en": {"title": eng["title"], "description": full_text(5000, eng["description"], None, footer)}}
 
 
 def youtube_upload(dest):
@@ -96,8 +147,9 @@ def youtube_upload(dest):
         raise SystemExit(f"다른 채널이 연결돼 있어 멈췄어요: 토큰은 '{got_title}', 정해진 곳은 '{dest['label']}'")
     if already_uploaded("youtube", dest["project"], env("UPLOAD_ID")):
         raise SystemExit(f"upload_id '{env('UPLOAD_ID')}'는 이미 유튜브에 올라갔어요. 두 번 올리지 않아요.")
+    snippet, localizations = youtube_text(dest)
     if env("DRY_RUN") == "true":
-        print(f"[미리 보기] 유튜브 '{got_title}' 확인됨, 올리지 않음")
+        print(f"[미리 보기] 유튜브 '{got_title}' 확인됨, 영어 {'있음' if localizations else '없음'}, 올리지 않음")
         return
     privacy = env("PRIVACY", "private")
     if privacy not in ("public", "unlisted", "private"):
@@ -115,11 +167,7 @@ def youtube_upload(dest):
             raise SystemExit("publish_at은 지금부터 15분 넘게 뒤여야 해요")
         privacy = "private"
     body = {
-        "snippet": {
-            "title": env("TITLE")[:100],
-            "description": env("DESCRIPTION")[:5000],
-            "categoryId": dest.get("category_id", "25"),  # 25는 뉴스·정치. 다르면 accounts.json에 적어요
-        },
+        "snippet": snippet,
         "status": {
             "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
@@ -128,8 +176,10 @@ def youtube_upload(dest):
             **({"publishAt": when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at else {}),
         },
     }
+    if localizations:
+        body["localizations"] = localizations
     media = MediaFileUpload(env("VIDEO_FILE"), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
-    req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
+    req = yt.videos().insert(part=",".join(body), body=body, media_body=media)
     resp = None
     while resp is None:
         _, resp = req.next_chunk()
@@ -207,12 +257,12 @@ def cover_url():
     return url
 
 
-def ig_container(base, uid, token, cover=""):
+def ig_container(base, uid, token, cover="", footer=""):
     """릴스를 올릴 준비를 하고, 인스타 처리가 끝나면 번호를 돌려줘요. 아직 공개되지는 않아요."""
     container = ig_call("POST", f"{base}/{uid}/media", token, data={
         "media_type": "REELS",
         "video_url": env("VIDEO_PUBLIC_URL"),
-        "caption": env("DESCRIPTION")[:2200],
+        "caption": full_text(2200, env("DESCRIPTION"), english(), footer),
         # 커버 그림. request.json에 cover_path가 있을 때만 보내요.
         **({"cover_url": cover} if cover else {}),
         # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
@@ -236,19 +286,21 @@ def instagram_reel(dest):
         raise SystemExit("인스타 연결 허락(토큰)이 GitHub Secrets에 없어요: IG_TOKEN_" + dest["project"])
     base, uid, got = ig_connect(dest, token)
     cover = cover_url()
+    footer = dest.get("footer", "")
+    full_text(2200, env("DESCRIPTION"), english(), footer)  # 너무 길면 올리기 전에 멈춰요
     if env("DRY_RUN") == "true":
         limit = ig_call("GET", f"{base}/{uid}/content_publishing_limit", token, params={"fields": "quota_usage"})
         used = (limit.get("data") or [{}])[0].get("quota_usage")
         print(f"[미리 보기] 인스타 '{got}' 확인됨 ({base.split('/')[2]}, 오늘 올린 수 {used}), 올리지 않음")
         if cover:
-            ig_container(base, uid, token, cover)
+            ig_container(base, uid, token, cover, footer)
             print("[미리 보기] 인스타가 영상과 커버 그림을 받았어요. 게시하지 않았고, 준비한 것은 24시간 뒤 사라져요")
         return
     if dest.get("dry_run_only"):
         raise SystemExit(f"'{dest['label']}'은 아직 시험만 되는 계정이에요. 준비되면 accounts.json에서 dry_run_only를 지워 주세요.")
     if env("PUBLISH_AT"):
         raise SystemExit("인스타는 예약(publish_at)을 아직 지원하지 않아요. 바로 올리지 않고 멈췄어요.")
-    container = ig_container(base, uid, token, cover)
+    container = ig_container(base, uid, token, cover, footer)
     mid = ig_call("POST", f"{base}/{uid}/media_publish", token, data={"creation_id": container})["id"]
     print(f"인스타 완료: 미디어 {mid}")
     record({"platform": "instagram", "account": dest["project"], "upload_id": env("UPLOAD_ID"), "media_id": mid})
