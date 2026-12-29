@@ -10,8 +10,8 @@
  "description": "게시 없는 시험이에요.\n#시험",
  "description_en": "A dry run. Nothing is published.",
  "privacy": "private",
- "upload_id": "dry-en-1230-issueht",
+ "upload_id": "dry-en2-1230-issueht",
  "dry_run": true,
  "publish_at": "",
- "ai_generated": false
+ "ai_generated": true
 }
