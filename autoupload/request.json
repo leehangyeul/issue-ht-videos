@@ -2,7 +2,7 @@
   "project": "SAEBYEOK",
   "video_path": "saebyeok/dont_open_the_door.mp4",
   "privacy": "public",
-  "dry_run": true,
+  "dry_run": false,
   "ai_generated": true,
   "platforms": [
     "instagram"
