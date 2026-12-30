@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-30T12:38:21.361016+00:00",
+ "updated": "2026-12-30T14:02:04.042306+00:00",
  "accounts": {
   "youtube:ISSUEHT": {
    "platform": "youtube",
    "label": "이슈한컷",
-   "followers": 358,
+   "followers": 361,
    "total_views": 220298,
    "videos": 90,
    "recent": [
@@ -12,23 +12,23 @@
      "id": "7ll_YDGTiRA",
      "title": "조희대 “밝힐 수 없는 실정”, 이번엔 헌법재판관이 물었다",
      "posted": "2026-12-30T12:00:25Z",
-     "views": 5,
-     "likes": 0,
-     "comments": 1
+     "views": 813,
+     "likes": 32,
+     "comments": 5
     },
     {
      "id": "BAIRO1qF4AE",
      "title": "윤재옥이 말한 “세비 셀프 인상”, 내년 의원 연봉 448만 원 오르나",
      "posted": "2026-12-30T10:00:04Z",
-     "views": 525,
-     "likes": 13,
-     "comments": 1
+     "views": 773,
+     "likes": 17,
+     "comments": 4
     },
     {
      "id": "6AXhaKVOyo4",
      "title": "정치를 못하면 탄핵할 수 있을까? 2004년 헌법재판소의 답",
      "posted": "2026-12-29T18:10:36Z",
-     "views": 1121,
+     "views": 1139,
      "likes": 10,
      "comments": 1
     },
@@ -36,7 +36,7 @@
      "id": "TNSmfHpP_MI",
      "title": "지지율 12%였던 노무현 대통령, 19년 뒤 평가가 달라졌다",
      "posted": "2026-12-29T17:10:19Z",
-     "views": 732,
+     "views": 767,
      "likes": 19,
      "comments": 3
     },
@@ -44,7 +44,7 @@
      "id": "zM1fds69kBg",
      "title": "이명박 대통령, 사과하고 다 바꿨는데 지지율은 언제 올랐을까?",
      "posted": "2026-12-29T16:10:18Z",
-     "views": 815,
+     "views": 851,
      "likes": 18,
      "comments": 2
     },
@@ -52,15 +52,15 @@
      "id": "dNtJRqu-dy8",
      "title": "이재명 대통령 지지율 29.3%, 경제 전망은 5년 만에 최고인데?",
      "posted": "2026-12-29T15:11:10Z",
-     "views": 1330,
-     "likes": 34,
+     "views": 1436,
+     "likes": 35,
      "comments": 6
     },
     {
      "id": "A1Ba1I3LuF8",
      "title": "이재명 대통령 지지율 29%, 역대 대통령 8명은 그다음에 뭘 했나",
      "posted": "2026-12-29T14:53:16Z",
-     "views": 203,
+     "views": 284,
      "likes": 2,
      "comments": 1
     },
@@ -68,7 +68,7 @@
      "id": "5WxN81FQBt4",
      "title": "연봉 5천이면 세금 19만 원 덜 낸다? 그중 9만 원은 회사에 달렸다",
      "posted": "2026-12-29T12:30:33Z",
-     "views": 540,
+     "views": 549,
      "likes": 4,
      "comments": 1
     },
@@ -76,7 +76,7 @@
      "id": "GP6fXle-VdY",
      "title": "가짜뉴스 대책 맡은 한준호 장관, 청문회 선서는 이랬다",
      "posted": "2026-12-29T10:31:16Z",
-     "views": 1300,
+     "views": 1313,
      "likes": 35,
      "comments": 3
     },
@@ -84,7 +84,7 @@
      "id": "CSCw2S5z4O8",
      "title": "윤석열 대법원 무죄 확정, 그럼 풀려날까",
      "posted": "2026-12-27T12:00:24Z",
-     "views": 5807,
+     "views": 5819,
      "likes": 294,
      "comments": 9
     },
@@ -92,9 +92,9 @@
      "id": "h_OBlL69Tpw",
      "title": "버스 기사 2,400원은 해고, 대법관 격려금 13억은 ‘주의’",
      "posted": "2026-12-27T03:30:20Z",
-     "views": 22206,
-     "likes": 1767,
-     "comments": 137
+     "views": 22410,
+     "likes": 1780,
+     "comments": 138
     },
     {
      "id": "G7fSrmaHWtI",
@@ -116,7 +116,7 @@
      "id": "5-Ic8R67-Gk",
      "title": "배현진 징계 1년, 법원은 왜 뒤집었나",
      "posted": "2026-12-26T12:00:35Z",
-     "views": 1173,
+     "views": 1175,
      "likes": 17,
      "comments": 5
     },
@@ -140,9 +140,9 @@
      "id": "fDS7qLkFN4g",
      "title": "버스 기사 2,400원과 대법관 현금 격려금",
      "posted": "2026-12-25T15:00:10Z",
-     "views": 100174,
-     "likes": 3762,
-     "comments": 436
+     "views": 100428,
+     "likes": 3782,
+     "comments": 438
     },
     {
      "id": "viU8oxjDB3Q",
@@ -156,7 +156,7 @@
      "id": "fBfWA2wW-QE",
      "title": "조희대 탄핵, 누가 책임질까 | 법은 누구에게나 같은 무게였을까 [이슈 한 컷 특별편]",
      "posted": "2026-12-25T13:14:44Z",
-     "views": 1302,
+     "views": 1303,
      "likes": 4,
      "comments": 2
     },
@@ -204,7 +204,7 @@
      "id": "mbx2nssfzvE",
      "title": "조희대 대법원, 계엄의 밤에 무엇을 했나",
      "posted": "2026-12-23T11:00:16Z",
-     "views": 1812,
+     "views": 1814,
      "likes": 100,
      "comments": 7
     },
@@ -228,7 +228,7 @@
      "id": "jwMA0IoVsFY",
      "title": "1985년 총학생회장과 2026년 대학생, 같은 말 다른 자리 | 대법원장 탄핵 쉽게 정리 [특별편]#삼권분립 #조희대 #대법원장탄핵 #서울대학생총회 #이슈한컷",
      "posted": "2026-12-22T18:21:01Z",
-     "views": 1288,
+     "views": 1289,
      "likes": 3,
      "comments": 5
     },
@@ -274,7 +274,7 @@
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhkfx_bMH-G/",
      "views": null,
-     "likes": 4,
+     "likes": 6,
      "comments": 0
     },
     {
@@ -579,7 +579,7 @@
      "id": "6ikZ4922r2k",
      "title": "밤에 누가 두드려도 문 열지 마세요 | DON'T Open the Door Tonight #공포 #horror #shorts",
      "posted": "2026-12-30T07:00:35Z",
-     "views": 2,
+     "views": 3,
      "likes": 0,
      "comments": 0
     },
@@ -587,7 +587,7 @@
      "id": "gjlCw5nMFtY",
      "title": "화장실 귀신이 색을 물으면 절대 고르면 안 되는 이유 | NEVER Pick Red or Blue #공포 #horror #shorts",
      "posted": "2026-12-29T17:50:08Z",
-     "views": 7,
+     "views": 9,
      "likes": 1,
      "comments": 1
     },
@@ -595,7 +595,7 @@
      "id": "1rc5lo7BSMo",
      "title": "절대 돌리면 안 되는 뽑기 기계 | NEVER Turn This Capsule Machine #공포 #horror #shorts",
      "posted": "2026-12-29T13:34:05Z",
-     "views": 1034,
+     "views": 1060,
      "likes": 11,
      "comments": 2
     },
@@ -611,7 +611,7 @@
      "id": "0hcTv6k1sl4",
      "title": "이해하면 무서운 손전등 🔦 #공포 #이해하면무서운이야기 #로블록스",
      "posted": "2026-12-26T11:00:35Z",
-     "views": 1257,
+     "views": 1258,
      "likes": 5,
      "comments": 1
     },
@@ -679,7 +679,7 @@
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhkK4ieBLsV/",
      "views": null,
-     "likes": 9,
+     "likes": 10,
      "comments": 0
     },
     {
@@ -808,7 +808,7 @@
      "posted": "2026-12-30T11:00:14+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhkfr5hhwEP/",
-     "views": null,
+     "views": 154,
      "likes": 0,
      "comments": 0
     },
@@ -818,7 +818,7 @@
      "posted": "2026-12-29T14:07:07+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhiQNMIO5Tb/",
-     "views": null,
+     "views": 183,
      "likes": 0,
      "comments": 0
     },
@@ -828,7 +828,7 @@
      "posted": "2026-12-29T12:06:48+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhiCdfgBZ8H/",
-     "views": null,
+     "views": 136,
      "likes": 0,
      "comments": 0
     },
@@ -838,7 +838,7 @@
      "posted": "2026-12-29T11:07:53+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh7uEYNR1l/",
-     "views": null,
+     "views": 333,
      "likes": 0,
      "comments": 0
     },
@@ -848,7 +848,7 @@
      "posted": "2026-12-29T10:31:42+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh3lH4RZi5/",
-     "views": null,
+     "views": 119,
      "likes": 0,
      "comments": 0
     },
@@ -858,7 +858,7 @@
      "posted": "2026-12-29T10:29:30+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh3TWxhR6B/",
-     "views": null,
+     "views": 745,
      "likes": 2,
      "comments": 0
     },
@@ -868,7 +868,7 @@
      "posted": "2026-12-29T10:27:10+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh3CVVsxTi/",
-     "views": null,
+     "views": 142,
      "likes": 0,
      "comments": 0
     },
@@ -878,7 +878,7 @@
      "posted": "2026-12-29T10:24:50+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh2xBShhG8/",
-     "views": null,
+     "views": 63,
      "likes": 0,
      "comments": 0
     },
@@ -888,7 +888,7 @@
      "posted": "2026-12-29T10:22:04+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh2ZmctLDJ/",
-     "views": null,
+     "views": 65,
      "likes": 0,
      "comments": 0
     },
@@ -908,7 +908,7 @@
      "posted": "2026-12-29T09:38:59+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhhxj4ah379/",
-     "views": null,
+     "views": 25,
      "likes": 0,
      "comments": 0
     },
@@ -918,7 +918,7 @@
      "posted": "2026-12-28T09:00:08+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhfIYYdhxcF/",
-     "views": null,
+     "views": 48,
      "likes": 0,
      "comments": 0
     },
@@ -928,7 +928,7 @@
      "posted": "2026-12-23T21:33:39+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhTmlJ3yl1L/",
-     "views": null,
+     "views": 106,
      "likes": 1,
      "comments": 0
     },
@@ -938,7 +938,7 @@
      "posted": "2026-12-23T20:52:26+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhThvCqyQBm/",
-     "views": null,
+     "views": 69,
      "likes": 0,
      "comments": 0
     },
@@ -1028,7 +1028,7 @@
      "posted": "2026-10-31T13:34:43+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DfKRn7QSZ7p/",
-     "views": null,
+     "views": 212,
      "likes": 0,
      "comments": 0
     },
@@ -1103,7 +1103,7 @@
      "comments": 2
     }
    ],
-   "views_note": "조회수 읽기 권한이 없어요 (HTTP 400, 코드 10)"
+   "views_note": null
   },
   "youtube:AAILLN": {
    "platform": "youtube",
@@ -1116,7 +1116,7 @@
      "id": "zaBxr2-ESBE",
      "title": "KQ로 K 맞았는데 리버 6,900 올인, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-30T11:00:31Z",
-     "views": 56,
+     "views": 83,
      "likes": 0,
      "comments": 0
     },
@@ -1124,7 +1124,7 @@
      "id": "gstfdlVHdUE",
      "title": "A 플러시 떴는데, 다 넣어도 될까? 상대 패 맞히는 법 | WSOP 메인 이벤트",
      "posted": "2026-12-29T15:59:42Z",
-     "views": 9,
+     "views": 15,
      "likes": 2,
      "comments": 0
     },
@@ -1132,7 +1132,7 @@
      "id": "4B6Ga6mKh2I",
      "title": "JJ 풀하우스인데 리버 17,700 올인, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T14:00:25Z",
-     "views": 803,
+     "views": 800,
      "likes": 1,
      "comments": 0
     },
@@ -1140,7 +1140,7 @@
      "id": "ZI2p0b4Nc4U",
      "title": "KQ 탑 페어인데 리버 25,000 벳, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T12:00:39Z",
-     "views": 680,
+     "views": 689,
      "likes": 1,
      "comments": 0
     },
@@ -1148,7 +1148,7 @@
      "id": "Kh5yS6d6iZw",
      "title": "QJ 투페어인데 리버 12,000 레이즈, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T11:00:09Z",
-     "views": 477,
+     "views": 525,
      "likes": 1,
      "comments": 0
     },
@@ -1236,7 +1236,7 @@
      "id": "JrCj2E_aI5k",
      "title": "가산디지털단지 KMGM 12월 25일 도도 홀덤 #shorts",
      "posted": "2026-12-23T21:00:22Z",
-     "views": 79,
+     "views": 81,
      "likes": 0,
      "comments": 0
     },
@@ -1336,7 +1336,7 @@
      "posted": "2026-12-30T01:01:33+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhjbHcKgZQQ/",
-     "views": null,
+     "views": 0,
      "likes": 0,
      "comments": 0
     },
@@ -1346,12 +1346,12 @@
      "posted": "2026-12-29T17:19:37+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhimQDAKqIw/",
-     "views": null,
+     "views": 2,
      "likes": 0,
      "comments": 0
     }
    ],
-   "views_note": "조회수 읽기 권한이 없어요 (HTTP 400, 코드 10)"
+   "views_note": null
   }
  }
 }
