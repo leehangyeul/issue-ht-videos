@@ -1,0 +1,10 @@
+{
+  "project": "HODU",
+  "platforms": ["youtube"],
+  "video_path": "1207/1-daily_all-youtube.mp4",
+  "title": "[시험] 썰까는호두 연결 확인 (올리지 않음)",
+  "description": "미리 보기",
+  "privacy": "private",
+  "upload_id": "test-dry-hodu-1",
+  "dry_run": true
+}
