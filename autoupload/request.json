@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/space-toilet-0101.mp4",
+  "title": "450억짜리 우주 화장실이 고장 난 이유",
+  "description": "50여 년 만에 사람을 태우고 달로 간 우주선에서 화장실이 고장 난 이야기\n\n영상 출처: NASA (images.nasa.gov)\n일부 장면은 자료 화면과 애니메이션이며, NASA가 제작하거나 보증한 영상이 아닙니다.\n3D 만화 장면: 직접 제작\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#우주 #NASA",
+  "privacy": "public",
+  "upload_id": "hodu-space-toilet-0101",
+  "dry_run": false,
+  "publish_at": "",
+  "ai_generated": false
+}
