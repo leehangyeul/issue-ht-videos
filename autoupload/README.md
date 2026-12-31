@@ -62,7 +62,7 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 11. **Exchange authorization code for tokens** → 나온 **Refresh token** 복사 → GitHub 새 비밀 탭의 **Secret** 칸에 붙여 넣기 → **Add secret**.
 12. 채팅에 "저장했어"라고만 해 주세요. 토큰은 채팅에 붙여 넣지 마세요.
 
-비밀 이름은 `YT_REFRESH_TOKEN_` 뒤에 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `YT_REFRESH_TOKEN_SAEBYEOK`, `YT_REFRESH_TOKEN_AAILLN`, `YT_REFRESH_TOKEN_STOCK`.
+비밀 이름은 `YT_REFRESH_TOKEN_` 뒤에 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `YT_REFRESH_TOKEN_SAEBYEOK`, `YT_REFRESH_TOKEN_AAILLN`, `YT_REFRESH_TOKEN_STOCK`, `YT_REFRESH_TOKEN_HODU`.
 저장한 뒤 Claude가 게시 없는 미리 보기로 토큰이 어느 채널 것인지 확인하고, 그 channel_id를 accounts.json에 적어요. 적기 전에는 그 채널로 올라가지 않아요.
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
