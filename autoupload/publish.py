@@ -34,7 +34,7 @@ REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "D
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
             "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated",
             "VIDEO_PATH": "video_path", "IMAGE_PATH": "image_path", "COVER_PATH": "cover_path",
-            "TITLE_EN": "title_en", "DESCRIPTION_EN": "description_en"}
+            "CHECK_MEDIA": "check_media", "TITLE_EN": "title_en", "DESCRIPTION_EN": "description_en"}
 
 
 def env(name, default=""):
@@ -230,6 +230,54 @@ def ig_connect(dest, token):
     raise SystemExit("인스타 연결을 확인하지 못했어요. " + " / ".join(problems))
 
 
+def fetch_url(repo, ref, path):
+    """저장소 파일을 받을 수 있는 주소. 비공개 저장소면 잠깐만 열리는 주소를 GitHub에서 받아요.
+
+    이 주소에는 짧은 열쇠가 붙을 수 있어서 화면이나 기록에 남기지 않아요.
+    """
+    gh = os.environ.get("GH_TOKEN", "").strip()
+    if not gh:
+        return f"https://raw.githubusercontent.com/{repo}/{ref}/{path}"
+    try:
+        r = requests.get(f"https://api.github.com/repos/{repo}/contents/{path}", params={"ref": ref}, timeout=60,
+                         headers={"Authorization": f"Bearer {gh}", "Accept": "application/vnd.github.object+json"})
+        url = r.json().get("download_url") if r.status_code == 200 else None
+    except (requests.RequestException, ValueError) as e:
+        raise SystemExit(f"저장소에서 파일 주소를 받지 못했어요 ({type(e).__name__}): {path}") from None
+    if not url:
+        raise SystemExit(f"저장소에서 파일을 찾지 못했어요({r.status_code}): {path}")
+    return url
+
+
+def ig_send_file(container, token, path):
+    """영상 파일을 인스타로 직접 보내요. 공개 주소가 없어도 돼요(Meta resumable upload)."""
+    size = os.path.getsize(path)
+    try:
+        with open(path, "rb") as f:
+            r = requests.post(f"https://rupload.facebook.com/ig-api-upload/v21.0/{container}", data=f, timeout=600,
+                              headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(size)})
+        body = r.json()
+    except (requests.RequestException, ValueError) as e:
+        raise RuntimeError(f"인스타로 영상을 보내지 못했어요 ({type(e).__name__})") from None
+    if r.status_code >= 400 or not body.get("success"):
+        raise RuntimeError(f"인스타 영상 보내기 오류 {r.status_code}: {json.dumps(body, ensure_ascii=False).replace(token, '***')[:200]}")
+
+
+def ig_reel(base, uid, token, data, path, url):
+    """릴스 컨테이너를 만들어요. 페이스북 로그인 토큰은 파일을 직접 보내고, 아니면 url()로 받은 주소를 줘요."""
+    data = {**data, "media_type": "REELS"}
+    if "graph.facebook.com" not in base:  # 직접 보내기는 페이스북 로그인 연결에서만 돼요
+        return ig_call("POST", f"{base}/{uid}/media", token, data={**data, "video_url": url()})["id"]
+    container = ig_call("POST", f"{base}/{uid}/media", token, data={**data, "upload_type": "resumable"})["id"]
+    ig_send_file(container, token, path)
+    return container
+
+
+def media_fetch_url(path):
+    """이번 upload/ 브랜치에 있는 파일의 주소."""
+    return fetch_url(env("GITHUB_REPOSITORY"), env("GITHUB_SHA"), path)
+
+
 def cover_url():
     """request.json의 cover_path(커버 그림)를 인스타가 가져갈 공개 주소로 바꿔요. 안 적었으면 빈 값.
 
@@ -240,10 +288,7 @@ def cover_url():
         return ""
     if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}\.jpe?g", path) or ".." in path:
         raise SystemExit("cover_path가 올바르지 않아요. 영문 이름의 .jpg 그림만 돼요: " + path[:200])
-    video, public = env("VIDEO_PATH"), env("VIDEO_PUBLIC_URL")
-    if not video or not public.endswith("/" + video):
-        raise SystemExit("커버 그림의 주소를 만들지 못했어요")
-    url = public[: -len(video)] + path
+    url = media_fetch_url(path)
     try:
         r = requests.get(url, timeout=60)
     except requests.RequestException as e:
@@ -260,16 +305,18 @@ def cover_url():
 def ig_container(base, uid, token, cover="", footer=""):
     """릴스나 사진 게시물을 올릴 준비를 하고, 인스타 처리가 끝나면 번호를 돌려줘요. 아직 공개되지는 않아요."""
     # request.json에 image_path가 있으면 사진 한 장짜리 피드 게시물이에요.
-    media = ({"image_url": env("VIDEO_PUBLIC_URL")} if env("IMAGE_PATH")
-             else {"media_type": "REELS", "video_url": env("VIDEO_PUBLIC_URL")})
-    container = ig_call("POST", f"{base}/{uid}/media", token, data={
-        **media,
+    data = {
         "caption": full_text(2200, env("DESCRIPTION"), english(), footer),
         # 커버 그림. request.json에 cover_path가 있을 때만 보내요.
         **({"cover_url": cover} if cover else {}),
         # AI 사용 표시(Meta의 is_ai_generated). request.json에 "ai_generated": true면 켜요.
         **({"is_ai_generated": "true"} if env("AI_GENERATED") == "true" else {}),
-    })["id"]
+    }
+    if env("IMAGE_PATH"):
+        data["image_url"] = media_fetch_url(env("IMAGE_PATH"))
+        container = ig_call("POST", f"{base}/{uid}/media", token, data=data)["id"]
+    else:
+        container = ig_reel(base, uid, token, data, env("VIDEO_FILE"), lambda: media_fetch_url(env("VIDEO_PATH")))
     for _ in range(60):
         code = ig_call("GET", f"{base}/{container}", token, params={"fields": "status_code"}).get("status_code")
         if code == "FINISHED":
@@ -294,7 +341,7 @@ def instagram_reel(dest):
         limit = ig_call("GET", f"{base}/{uid}/content_publishing_limit", token, params={"fields": "quota_usage"})
         used = (limit.get("data") or [{}])[0].get("quota_usage")
         print(f"[미리 보기] 인스타 '{got}' 확인됨 ({base.split('/')[2]}, 오늘 올린 수 {used}), 올리지 않음")
-        if cover or env("IMAGE_PATH"):
+        if cover or env("IMAGE_PATH") or env("CHECK_MEDIA") == "true":
             ig_container(base, uid, token, cover, footer)
             print("[미리 보기] 인스타가 영상(사진)과 커버 그림을 받았어요. 게시하지 않았고, 준비한 것은 24시간 뒤 사라져요")
         return
