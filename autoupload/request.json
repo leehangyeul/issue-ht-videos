@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/time-flight-0101.mp4",
+  "title": "2027년에 출발했는데 2026년에 도착한 비행기",
+  "description": "새해를 두 번 맞을 수 있는 비행기, 그런데 연착이 됐다면?\n\n출발과 도착 시각은 현지 시각이고, 홍콩 비행기는 예정 시간표 기준입니다.\n비행기와 공항 영상(자료 화면): NASA (images.nasa.gov)\n영상 속 비행기는 이야기에 나온 항공편이 아니며, NASA가 제작하거나 보증한 영상이 아닙니다.\n사진: Manson Yim, Roberto Nickson, Aaron Burden / Unsplash\n3D 만화 장면: 직접 제작\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#새해 #비행기",
+  "privacy": "public",
+  "upload_id": "hodu-time-flight-0101",
+  "dry_run": false,
+  "publish_at": "2027-01-01T19:00:00+09:00",
+  "ai_generated": false
+}
