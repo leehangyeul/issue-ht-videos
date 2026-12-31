@@ -32,6 +32,10 @@
                   "footer": "Instagram: donmatginai"},
       "instagram": {"label": "donmatginai", "username": "donmatginai", "user_id": "17841410553515013",
                     "footer": "YouTube: donmatginai"}
+    },
+    "HODU": {
+      "name": "썰까는호두",
+      "youtube": {"label": "썰까는호두", "channel_id": ""}
     }
   }
 }
