@@ -1,0 +1,10 @@
+{
+  "upload_id": "test-dry-secret-4",
+  "project": "ISSUEHT",
+  "platforms": ["youtube"],
+  "dry_run": true,
+  "video_path": "1207/1-daily_all-youtube.mp4",
+  "title": "연결 시험 (게시 없음)",
+  "description": "시험",
+  "privacy": "private"
+}
