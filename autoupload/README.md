@@ -113,6 +113,8 @@ request.json에 `"cover_path": "saebyeok/영상이름_cover.jpg"`처럼 적고, 
 - `dry_run=true`면 게시하지 않고, 인스타가 영상과 커버를 받는지까지 확인해요.
 - 유튜브 썸네일은 여기서 넣지 않아요(스튜디오에서). 이미 올린 릴스와 예약(ig_schedule.json)에는 쓰지 못해요.
 
+인스타에 사진 한 장을 피드 게시물로 올릴 때는 `video_path` 대신 `"image_path": "폴더/그림이름.jpg"`를 적고 그 그림을 같은 upload/ 브랜치에 넣어요(가로세로 4:5, 8MB 이하 JPG). 유튜브 게시물(사진)은 공식 연결이 없어 스튜디오에서 올려요.
+
 ## 유튜브 AI 표시와 영상 분류
 
 - request.json에 `"ai_generated": true`를 적으면 인스타뿐 아니라 유튜브에도 AI 표시를 켜서 올려요.

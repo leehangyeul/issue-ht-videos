@@ -37,11 +37,15 @@ jobs:
           import json, os, re
           r = json.load(open("media/autoupload/request.json", encoding="utf-8"))
           p = str(r.get("project", "")).upper()
-          v = str(r.get("video_path", ""))
+          image = str(r.get("image_path", ""))
+          v = image or str(r.get("video_path", ""))
+          ext = "jpe?g" if image else "mp4"
+          if image and r.get("video_path"):
+              raise SystemExit("image_path와 video_path는 하나만 적어 주세요")
           if not re.fullmatch(r"[A-Z]{2,20}", p):
               raise SystemExit("프로젝트 키가 올바르지 않아요")
-          if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}\.mp4", v) or ".." in v:
-              raise SystemExit("영상 경로가 올바르지 않아요")
+          if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}\." + ext, v) or ".." in v:
+              raise SystemExit("영상(사진) 경로가 올바르지 않아요")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"project={p}\nvideo_path={v}\n")
           PY

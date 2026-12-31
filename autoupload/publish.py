@@ -33,7 +33,7 @@ def req():
 REQ_KEYS = {"PROJECT": "project", "PLATFORMS": "platforms", "TITLE": "title", "DESCRIPTION": "description",
             "PRIVACY": "privacy", "UPLOAD_ID": "upload_id", "DRY_RUN": "dry_run",
             "PUBLISH_AT": "publish_at", "AI_GENERATED": "ai_generated",
-            "VIDEO_PATH": "video_path", "COVER_PATH": "cover_path",
+            "VIDEO_PATH": "video_path", "IMAGE_PATH": "image_path", "COVER_PATH": "cover_path",
             "TITLE_EN": "title_en", "DESCRIPTION_EN": "description_en"}
 
 
@@ -258,10 +258,12 @@ def cover_url():
 
 
 def ig_container(base, uid, token, cover="", footer=""):
-    """릴스를 올릴 준비를 하고, 인스타 처리가 끝나면 번호를 돌려줘요. 아직 공개되지는 않아요."""
+    """릴스나 사진 게시물을 올릴 준비를 하고, 인스타 처리가 끝나면 번호를 돌려줘요. 아직 공개되지는 않아요."""
+    # request.json에 image_path가 있으면 사진 한 장짜리 피드 게시물이에요.
+    media = ({"image_url": env("VIDEO_PUBLIC_URL")} if env("IMAGE_PATH")
+             else {"media_type": "REELS", "video_url": env("VIDEO_PUBLIC_URL")})
     container = ig_call("POST", f"{base}/{uid}/media", token, data={
-        "media_type": "REELS",
-        "video_url": env("VIDEO_PUBLIC_URL"),
+        **media,
         "caption": full_text(2200, env("DESCRIPTION"), english(), footer),
         # 커버 그림. request.json에 cover_path가 있을 때만 보내요.
         **({"cover_url": cover} if cover else {}),
@@ -273,7 +275,7 @@ def ig_container(base, uid, token, cover="", footer=""):
         if code == "FINISHED":
             return container
         if code in ("ERROR", "EXPIRED"):
-            raise SystemExit(f"인스타가 영상을 처리하지 못했어요: {code}")
+            raise SystemExit(f"인스타가 영상(사진)을 처리하지 못했어요: {code}")
         time.sleep(10)
     raise SystemExit("인스타 영상 처리가 10분 안에 끝나지 않았어요")
 
@@ -292,9 +294,9 @@ def instagram_reel(dest):
         limit = ig_call("GET", f"{base}/{uid}/content_publishing_limit", token, params={"fields": "quota_usage"})
         used = (limit.get("data") or [{}])[0].get("quota_usage")
         print(f"[미리 보기] 인스타 '{got}' 확인됨 ({base.split('/')[2]}, 오늘 올린 수 {used}), 올리지 않음")
-        if cover:
+        if cover or env("IMAGE_PATH"):
             ig_container(base, uid, token, cover, footer)
-            print("[미리 보기] 인스타가 영상과 커버 그림을 받았어요. 게시하지 않았고, 준비한 것은 24시간 뒤 사라져요")
+            print("[미리 보기] 인스타가 영상(사진)과 커버 그림을 받았어요. 게시하지 않았고, 준비한 것은 24시간 뒤 사라져요")
         return
     if dest.get("dry_run_only"):
         raise SystemExit(f"'{dest['label']}'은 아직 시험만 되는 계정이에요. 준비되면 accounts.json에서 dry_run_only를 지워 주세요.")
@@ -319,6 +321,8 @@ def main():
             f.write(f"### 보낼 곳\n{line}\n")
     if not os.path.isfile(env("VIDEO_FILE")):
         raise SystemExit("영상 파일을 찾지 못했어요: " + env("VIDEO_FILE"))
+    if env("IMAGE_PATH") and any(d["platform"] == "youtube" for d in dests):
+        raise SystemExit("유튜브 게시물(사진)은 공식 연결로 올릴 수 없어요. 스튜디오에서 올려 주세요.")
     failed = []
     for d in dests:
         if d["platform"] == "tiktok":
