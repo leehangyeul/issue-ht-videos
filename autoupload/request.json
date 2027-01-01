@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/punch-0101.mp4",
+  "title": "인형을 엄마로 알던 원숭이, 동상까지 세워지는 이유",
+  "description": "엄마 대신 오랑우탄 인형을 안고 자란 아기 원숭이 펀치 이야기\n\n펀치와 동물원 사진: Daiei Onoguchi / Wikimedia Commons / CC BY-SA 4.0\nhttps://commons.wikimedia.org/wiki/Category:Punch-kun\n오랑우탄 인형 사진: Reyuetta / Wikimedia Commons / CC BY-SA 4.0\nhttps://commons.wikimedia.org/wiki/File:Djungelskog_orangutan.jpg\n일본원숭이 영상(자료 화면): Frank Schulenburg / Wikimedia Commons / CC BY-SA 4.0\nhttps://commons.wikimedia.org/wiki/File:Japanmakaken_im_Jigokudani_Monkey_Park_bei_der_Fellpflege.webm\n마이크 사진: CTACorg \"C-TAC Member Meeting\" / CC BY 2.0\nhttps://www.flickr.com/photos/88884427@N07/8102740271\n하늘, 꽃, 현미경 사진: Tengyart, Annie Spratt, CDC / Unsplash\n위 사진과 영상은 자르기, 확대, 속도 조절, 자막 편집을 했습니다.\n이 영상은 CC BY-SA 4.0 조건으로 이용할 수 있습니다.\nhttps://creativecommons.org/licenses/by-sa/4.0/\nhttps://creativecommons.org/licenses/by/2.0/\n3D 만화 장면: 직접 제작\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#펀치 #원숭이",
+  "privacy": "public",
+  "upload_id": "hodu-punch-0101",
+  "dry_run": false,
+  "publish_at": "2027-01-01T12:00:00+09:00",
+  "ai_generated": false
+}
