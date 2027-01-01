@@ -2,11 +2,11 @@
   "_설명": "프로젝트마다 어느 계정에 올릴지 적는 곳이에요. 비밀번호나 토큰은 절대 여기에 적지 않아요(토큰은 GitHub Secrets에만). 적혀 있지 않은 프로젝트나 플랫폼으로는 올라가지 않아요. youtube.channel_id가 비어 있으면, 연결된 채널이 맞는지 확인되기 전까지 올리지 않아요.",
   "projects": {
     "ISSUEHT": {
-      "name": "당떼고",
-      "youtube": {"label": "당떼고", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA",
+      "name": "이슈한컷",
+      "youtube": {"label": "이슈한컷", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA",
                   "footer": "Instagram · TikTok: issue_ht"},
       "instagram": {"label": "issue_ht", "username": "issue_ht", "user_id": "17841437384076576",
-                    "footer": "YouTube: 당떼고 · TikTok: issue_ht"},
+                    "footer": "YouTube: 이슈한컷 · TikTok: issue_ht"},
       "tiktok": {"label": "issue_ht", "via": "buffer", "buffer_channel_id": "6b14c8b05ead0a865d2b1760"}
     },
     "SAEBYEOK": {
