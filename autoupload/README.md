@@ -19,7 +19,7 @@
 프로젝트마다 유튜브·인스타·틱톡 계정을 `accounts.json`에 적어 둬요.
 - 적혀 있지 않은 프로젝트나 플랫폼은 **멈춰요**.
 - 올리기 전에 토큰이 정말 그 채널·계정 것인지 확인하고, 다르면 **멈춰요**.
-- "올리자" 전에 Claude가 `보낼 곳: 당떼고 → 유튜브 당떼고 · 인스타 issue_ht · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
+- "올리자" 전에 Claude가 `보낼 곳: 당떼고 → 유튜브 당떼고 · 인스타 dangttego · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
 - `dry_run=true`로 돌리면 계정 확인만 하고 올리지 않아요.
 
 토큰 이름은 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `IG_TOKEN_HOLDEM`처럼.
@@ -67,7 +67,7 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 
 ### 2. 인스타 연결 (Meta 공식, 프로페셔널 계정 필요)
 
-이미 연결된 issue_ht, glass_gyeul, saebyeokppopgi의 토큰은 그대로 두면 돼요. 새 계정을 더해도 끊기지 않아요.
+이미 연결된 dangttego(예전 issue_ht), glass_gyeul, saebyeokppopgi의 토큰은 그대로 두면 돼요. 새 계정을 더해도 끊기지 않아요.
 새 계정(예: `STOCK`)은 accounts.json에 `username`, `user_id`가 비어 있고 `dry_run_only`가 켜진 채로 먼저 들어가요. 이 상태에서는 아무것도 올라가지 않아요.
 
 gyeul님이 누를 것 (Claude가 PC 크롬에 화면을 열고 채워 둬요):

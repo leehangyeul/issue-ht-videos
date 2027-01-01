@@ -4,8 +4,8 @@
     "ISSUEHT": {
       "name": "당떼고",
       "youtube": {"label": "당떼고", "channel_id": "UCXCmSC3vuB-ic01-jx78zGA",
-                  "footer": "Instagram · TikTok: issue_ht"},
-      "instagram": {"label": "issue_ht", "username": "issue_ht", "user_id": "17841437384076576",
+                  "footer": "Instagram: dangttego · TikTok: issue_ht"},
+      "instagram": {"label": "dangttego", "username": "dangttego", "user_id": "17841437384076576",
                     "footer": "YouTube: 당떼고 · TikTok: issue_ht"},
       "tiktok": {"label": "issue_ht", "via": "buffer", "buffer_channel_id": "6b14c8b05ead0a865d2b1760"}
     },
