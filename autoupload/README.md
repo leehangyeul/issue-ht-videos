@@ -19,7 +19,7 @@
 프로젝트마다 유튜브·인스타·틱톡 계정을 `accounts.json`에 적어 둬요.
 - 적혀 있지 않은 프로젝트나 플랫폼은 **멈춰요**.
 - 올리기 전에 토큰이 정말 그 채널·계정 것인지 확인하고, 다르면 **멈춰요**.
-- "올리자" 전에 Claude가 `보낼 곳: 이슈한컷 → 유튜브 이슈한컷 · 인스타 issue_ht · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
+- "올리자" 전에 Claude가 `보낼 곳: 당떼고 → 유튜브 당떼고 · 인스타 issue_ht · 틱톡 issue_ht`처럼 한 줄로 보여 드려요.
 - `dry_run=true`로 돌리면 계정 확인만 하고 올리지 않아요.
 
 토큰 이름은 프로젝트 키를 붙여요: `YT_REFRESH_TOKEN_ISSUEHT`, `IG_TOKEN_HOLDEM`처럼.
@@ -37,7 +37,7 @@ Secrets는 넣은 뒤에는 아무도(Claude도) 볼 수 없고, 작업이 돌 �
 화면 이름은 구글이 가끔 바꿔요. 다르게 보이면 캡처를 보내 주세요. PC가 편해요.
 
 **A. 구글 앱 만들기 (한 번)**
-1. [Google Cloud 콘솔](https://console.cloud.google.com)에 **이슈한컷 채널을 가진 구글 계정**으로 로그인해요.
+1. [Google Cloud 콘솔](https://console.cloud.google.com)에 **당떼고(예전 이슈한컷) 채널을 가진 구글 계정**으로 로그인해요.
 2. 맨 위 프로젝트 이름 → **새 프로젝트** → 이름 `upload-system` → **만들기**.
 3. 위 검색창에 `YouTube Data API v3` → 결과 클릭 → **사용**.
 4. 왼쪽 메뉴 **Google 인증 플랫폼**(또는 "OAuth 동의 화면") → **시작하기**:
