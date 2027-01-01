@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/volcano-0101.mp4",
+  "title": "2년 동안 59번 터진 화산, 사람들이 몰려가는 이유",
+  "description": "하와이 킬라우에아 화산이 12월 28일, 59번째로 터졌습니다\n\n높이와 용암의 양은 미국 지질조사국(USGS)의 잠정치이며 바뀔 수 있습니다.\n사진과 영상: USGS Hawaiian Volcano Observatory (Public Domain)\n59번째 분출이 아닌 영상에는 화면에 날짜를 적었습니다.\nUSGS가 제작하거나 보증한 영상이 아닙니다.\n만화 장면: 직접 제작\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#하와이 #화산",
+  "privacy": "public",
+  "upload_id": "hodu-volcano-0101",
+  "dry_run": false,
+  "publish_at": "2027-01-01T21:00:00+09:00",
+  "ai_generated": false
+}
