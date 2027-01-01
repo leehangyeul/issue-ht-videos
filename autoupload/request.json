@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/gangnam-1-0102.mp4",
+  "title": "장화 없인 못 살던 강남이 부자 동네가 된 과정",
+  "description": "논밭이던 강남이 지금의 모습이 되기까지 (1편)\n\n땅값 50배는 신사동 땅값 지수(1963년 100, 1970년 5000) 기준입니다.\n고등학교 15곳은 지금의 강남, 서초, 송파, 강동으로 옮긴 학교 수입니다.\n땅 39%는 영동 1지구 기준입니다. 세금 혜택은 1972년부터 1978년까지입니다.\n강남구 인구는 1975년과 1987년 수치이며, 그사이 구 경계가 바뀌었습니다.\n참고: 서울정책아카이브, 오마이뉴스, 서울신문, 서울건축사신문, 서울시\n위성 사진: USGS Landsat 1 (1972년 9월), Landsat 8 (2020년 9월)\n3D 장면: 직접 제작한 설명용 그림\n지형: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved (수정해서 사용)\n사진(CC BY 2.0, 배경을 지우고 흑백으로 바꿈):\n장화: Twilight Taggers, flickr.com/photos/twilight_taggers/8985167742\n굴착기: Bureau of Land Management, flickr.com/photos/mypubliclands/19956938334\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#강남 #역사",
+  "privacy": "public",
+  "upload_id": "hodu-gangnam-1-0102",
+  "dry_run": false,
+  "publish_at": "2027-01-02T06:00:00+09:00",
+  "ai_generated": false
+}
