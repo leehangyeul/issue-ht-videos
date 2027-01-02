@@ -102,7 +102,7 @@ function draw() {
     return el('option', { value: x.id, textContent: (m === 'blog' ? x.label : x.list ? x.name : `${md(x.day)} ${x.name}`) + tail, disabled: m === 'clip' && !can(x) });
   }));
   $('list').value = S.sel[m] || '';
-  $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '꾸미기 시작' }[m];
+  $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: it?.clip ? '클립 프로필 바꾸기' : '꾸미기 시작' }[m]; $('me').hidden = m !== 'clip';
   $('only').hidden = m !== 'site'; if (m !== 'site') box2(); $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step); if (m !== 'site') $('pics').hidden = true;
   const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('fix').hidden = m !== 'blog' || !S.blog.some(x => x.top); $('fix').disabled = !!S.run; if (m !== 'blog') $('picks').replaceChildren(); $('done').className = m !== 'site' && S.full ? 'hot' : '';
   if (!it) return;
@@ -123,7 +123,7 @@ function draw() {
     const b = el('div', { className: 'b' });
     if (k === 'poster') b.append(el('button', { onclick: () => $('fposter').click() }, src(it) ? '다른 포스터' : '포스터 고르기'));
     
-    const cp = F ? F.kind === 'text' : k === 'place' || k === 'link' ? !!it[k] : !['cat', 'time', 'video', 'vid'].includes(k);
+    const cp = F ? F.kind === 'text' || F.kind === 'copy' : k === 'place' || k === 'link' ? !!it[k] : !['cat', 'time', 'video', 'vid'].includes(k);
     if (F?.kind === 'cats') for (const n of F.names) b.append(el('button', { onclick: async e => { await navigator.clipboard.writeText(n); e.target.textContent = '복사됨'; setTimeout(() => { e.target.textContent = n + ' 복사'; }, 3000); } }, n + ' 복사'));
     if (cp) b.append(el('button', { onclick: e => copy(k, e.target), disabled: k === 'poster' && !src(it) }, '복사'));
     if (file) b.append(el('button', { onclick: () => F ? savePic(F) : more ? savePic({ pic: more.src, file: more.file }) : k === 'top' ? savePic({ pic: it.top, file: topName(it) }) : download(it), disabled: !F && !src(it) }, 'PC에 저장'));
@@ -403,9 +403,9 @@ async function siteWay(it) {                  // 지금 화면이 어디인지�
 const guide = (it, k) => k === 'admin' ? `지금은 블로그 관리 화면이에요. ${it.steps} 누르세요. 열리면 바로 채워요.`
   : `${k === 'write' ? '지금은 글쓰기 화면이에요.' : k === 'blog' ? '지금은 블로그 첫 화면이에요.' : '네이버에 로그인해 주세요. 로그인하면 이어서 해요.'} ${k ? "여기에는 채울 칸이 없어요. 블로그 오른쪽 위 '내 메뉴'에서 '관리'를 누르세요." : ''}`;
 const on = (p, cmd, a) => { S.tab = p.tab; return call(cmd, a, p.frame); };
-const ask = it => Object.fromEntries(Object.entries(it.f).map(([k, f]) => [k, { kind: f.kind, rx: f.rx, spot: spots()[k] }]));
+const ask = it => Object.fromEntries(Object.entries(it.f).map(([k, f]) => [k, { kind: f.kind, rx: f.rx, no: f.no, alone: f.alone, spot: spots()[k] }]).filter(([, f]) => f.kind !== 'copy'));
 async function putSite(k, F, p) {
-  if (F.kind === 'text') { const r = await on(p, 'setField', { rx: F.rx, texts: F.texts || [F.text], spot: spots()[k] }); r.s === 'ok' ? mark(k, r.old ? `채웠어요 (전: ${r.old.slice(0, 40)})` : '채웠어요', 'ok') : told(k, r); }
+  if (F.kind === 'text') { const r = await on(p, 'setField', { rx: F.rx, texts: F.texts || [F.text], spot: spots()[k], no: F.no }); r.s === 'ok' ? mark(k, r.old ? `채웠어요 (전: ${r.old.slice(0, 40)})` : '채웠어요', 'ok') : told(k, r); }
   else if (F.kind === 'pic') { const r = await on(p, 'putPic', { ...await picFile(F), rx: F.rx, alone: F.alone }); mark(k, r.s === 'ok' ? '넣었어요. 미리보기를 확인해 주세요' : '못 넣었어요', r.s === 'ok' ? 'ok' : 'bad'); }
   else if (F.kind === 'opts') { const r = await on(p, 'titleOpts', {}); mark(k, r.s === 'ok' ? '맞췄어요' : `직접 맞춰 주세요: ${(r.miss || []).join(', ')}`, r.s === 'ok' ? 'ok' : 'bad'); }
   else { const r = await on(p, 'addCats', { names: F.names }); note(`카테고리: ${r.made?.length || 0}개 만듦${r.left?.length ? `, ${r.left.length}개 남음 (${r.why})` : ''}`); mark(k, r.s === 'ok' ? (r.made.length ? `${r.made.join(', ')}을 만들었어요` : '이미 다 있어요') : `${(r.left || F.names).join(', ')}은 '카테고리 추가'를 눌러 직접 넣어 주세요`, r.s === 'ok' ? 'ok' : 'bad'); }
@@ -660,10 +660,50 @@ async function doClean(me) {
 }
 async function extra(fn) { S.run = 0; await wait(900); const me = S.run = Date.now(); S.st = {}; S.step = ''; draw(); try { await fn(me); } catch (e) { if (S.run === me) { note('문제가 생겨 멈춤'); say('문제가 생겨 멈췄어요. 다시 눌러 주세요.', true); } } if (S.run === me) S.run = 0; $('pics').hidden = true; S.more = null; draw(); }
 
+/* ---------- 클립 프로필 바꾸기 ---------- */
+const clipTabs = () => chrome.tabs.query({ url: 'https://clipcreators.naver.com/*' });
+async function meLook(it) { for (const t of await clipTabs()) { const x = await main(t.id, 'siteProbe', { id: it.id, fields: ask(it) }, r => r.ok); if (x) return { tab: t.id, frame: x.frameId, have: x.result.have }; } return null; }
+async function doMe(it, me) {
+  S.trail = []; note('클립 프로필 시작'); say('클립 프로필 화면을 찾는 중이에요.');
+  let at = await meLook(it), tab = null, lost = false; const tried = [], end = Date.now() + 9e5;
+  // 쓰던 클립 화면은 건드리지 않고 새 탭에서 찾아간다. 못 찾아도 gyeul님이 그 화면을 열면 바로 이어서 채운다
+  if (!at) { tab = (await chrome.tabs.create({ url: CLIP })).id; await wait(3000); }
+  let idle = 0;
+  while (S.run === me && !at && Date.now() < end) {
+    const t = await alive(tab), can1 = /^https:\/\/clipcreators\.naver\.com\//.test(t?.url || '');
+    if (t && !lost && !can1 && !tried.length) say('네이버 로그인 화면이면 로그인해 주세요. 이어서 프로필 화면을 찾아요.', true, true);
+    else if (t && !lost && can1 && tried.length < 5) {
+      const h = (await inTab({ id: tab }, 'meHop', { tried })).find(x => x.result.s === 'ok'); if (h) { tried.push(h.result.cap); idle = 0; note(`'${h.result.cap}' 누름`); await wait(2200); } else if (++idle > 3) lost = true;
+    } else if (!lost) lost = true;
+    if (lost) { if (!S.lost) { S.lost = 1; note('프로필 편집 화면을 못 찾음'); const c = (await inTab({ id: tab }, 'caps', {})).flatMap(r => r.result.l); if (c.length) note(`화면의 단추: ${c.join(', ')}`); }
+      say("PC 클립에서 프로필 고치는 화면을 못 찾았어요. 그 화면을 직접 열어 두시면 바로 채워요. 안 보이면 아래에서 사진을 저장하고 글을 복사해, 폰 네이버 앱의 '클립', '내클립', '프로필 편집'에서 바꿔 주세요.", true, true); }
+    await wait(1200); at = await meLook(it);
+  }
+  S.lost = 0; if (S.run !== me || !at) return;
+  note('프로필 편집 화면 열림'); await wait(600); say('채우는 중이에요.');
+  for (const k of ['cname', 'cintro']) await putSite(k, it.f[k], at);
+  await mePic(it, at, me); if (S.run !== me) return; mark('cid', '직접 바꾸는 칸이에요. 한 번만 바꿀 수 있대요', '');
+  const b = bad(keys()); S.full = 1; draw();
+  say(`${b.length ? `${b.join(', ')}만 직접 넣어 주세요. ` : '다 채웠어요. '}사진 자르는 창이 있으면 그 창부터 확인하고, 마지막 저장은 직접 누르세요. 아이디는 안 건드렸어요.`, !!b.length, true);
+}
+async function mePic(it, at, me) {             // 사진 칸이 있으면 바로, 없으면 사진을 누르는 순간 넣는다. 자르기 창과 저장은 누르지 않는다
+  const F = it.f.cface, file = await picFile(F);
+  if (at.have.cface) { const r = await on(at, 'putPic', { ...file, rx: F.rx, alone: true }); note(`사진 칸: ${r.s}`); return mark('cface', r.s === 'ok' ? '넣었어요. 미리보기를 확인해 주세요' : '못 넣었어요', r.s === 'ok' ? 'ok' : 'bad'); }
+  await on(at, 'base', {}); await arm(at.tab, 9000); const o = await on(at, 'openPic', { rx: F.rx, tried: [] }); if (o.s === 'ok') note(`'${o.cap}' 누름`);
+  const end = Date.now() + 180000; let t0 = Date.now(); skipBtn('사진은 나중에'); S.skip = 0;
+  while (S.run === me && !S.skip && Date.now() < end) {
+    if ((await on(at, 'fresh', {})).got) { const r = await on(at, 'putNew', file); skipBtn(''); arm(at.tab, 0); return mark('cface', r.s === 'ok' ? '넣었어요. 미리보기를 확인해 주세요' : '못 넣었어요', r.s === 'ok' ? 'ok' : 'bad'); }
+    if (Date.now() - t0 > 4000) { await arm(at.tab, 6000); t0 = Date.now(); say("이름과 소개는 채웠어요. 네이버에서 프로필 사진이나 사진 변경을 한 번 누르세요. 사진은 제가 넣어요.", true, true); }
+    await wait(500);
+  }
+  skipBtn(''); arm(at.tab, 0); mark('cface', "안 넣었어요. 아래 'PC에 저장'으로 받아서 넣어 주세요", 'bad');
+}
+
 async function doSite(it, me) {               // 한 번 누르면 세 화면을 차례로
+  if (it.clip) return doMe(it, me);
   say('화면을 찾는 중이에요.'); S.trail = []; note('꾸미기 시작');
   for (const x of S.site.slice(S.site.indexOf(it))) {
-    if (x !== it && S.done['site' + x.id]) continue;
+    if (x !== it && (x.clip || S.done['site' + x.id])) continue;
     S.sel.site = x.id; S.st = {}; draw();
     let at = await openSite(x, me); if (!at) { note(`${x.name.slice(3)}: 화면을 못 엶`); return; }
     const tab = Object.values(at)[0].tab, ks = Object.keys(x.f), ps = ks.filter(k => x.f[k].kind === 'pic'); note(`${x.name.slice(3)}: 화면 열림`);
@@ -711,7 +751,7 @@ $('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.full = 
 $('go').onclick = () => { S.only = false; box2(); start(); };
 for (const b of document.querySelectorAll('#only [data-id]')) b.onclick = async () => { S.run = 0; await wait(900); box2(); S.sel.site = b.dataset.id; S.only = true; S.step = ''; start(); }; $('pics').onclick = () => { S.more?.(); };
 $('move').onclick = () => extra(doMove); $('clean').onclick = () => extra(doClean);
-$('trailc').onclick = async e => { try { await navigator.clipboard.writeText($('trailt').textContent); e.target.textContent = '복사됨'; } catch (_) {} }; $('next').onclick = () => { S.next = 1; }; $('skip').onclick = () => { S.skip = 1; }; $('fix').onclick = () => fixTop();
+$('trailc').onclick = async e => { try { await navigator.clipboard.writeText($('trailt').textContent); e.target.textContent = '복사됨'; } catch (_) {} }; $('next').onclick = () => { S.next = 1; }; $('me').onclick = async () => { await show('site'); S.sel.site = 'clipme'; S.only = true; start(); }; $('skip').onclick = () => { S.skip = 1; }; $('fix').onclick = () => fixTop();
 $('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
 $('prac').onclick = async () => { S.prac = (await chrome.tabs.create({ url: 'practice.html' })).id; say('연습 화면이에요. 위 초록 버튼을 눌러 보세요. 아무것도 올라가지 않아요.'); };
 $('fposter').onchange = e => { const f = e.target.files[0]; if (!f) return; const it = item(); it.blob = f; it.src = null; it.file = f.name; e.target.value = ''; draw(); };

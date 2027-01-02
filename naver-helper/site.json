@@ -94,5 +94,45 @@
   "steps": "위쪽 '꾸미기 설정'을 누르고 '타이틀 꾸미기'를",
   "sect": "^꾸미기설정",
   "by": ""
+ },
+ {
+  "id": "clipme",
+  "name": "4. 클립 프로필",
+  "path": "네이버 클립의 '프로필 편집'",
+  "end": "저장",
+  "clip": true,
+  "f": {
+   "cname": {
+    "name": "이름",
+    "kind": "text",
+    "rx": "닉네임|이름|별명|프로필명|채널명",
+    "no": "^@?[a-z0-9._-]+$|^https?:",
+    "text": "당떼고"
+   },
+   "cintro": {
+    "name": "소개",
+    "kind": "text",
+    "rx": "소개|한줄|상태메시지|설명",
+    "no": "^https?:",
+    "text": "정치와 내 돈 이야기, 1분이면 끝!\n유튜브 · 인스타: dangttego",
+    "texts": [
+     "정치와 내 돈 이야기, 1분이면 끝!\n유튜브 · 인스타: dangttego",
+     "정치와 내 돈 이야기, 1분이면 끝!"
+    ]
+   },
+   "cface": {
+    "name": "프로필 사진",
+    "kind": "pic",
+    "rx": "프로필|사진|이미지",
+    "alone": true,
+    "pic": "site/clip_profile.jpg",
+    "file": "당떼고_프로필.jpg"
+   },
+   "cid": {
+    "name": "아이디 (직접)",
+    "kind": "copy",
+    "text": "dangttego"
+   }
+  }
  }
 ]
