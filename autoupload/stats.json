@@ -1,34 +1,50 @@
 {
- "updated": "2027-01-01T19:44:43.568658+00:00",
+ "updated": "2027-01-02T01:40:42.723567+00:00",
  "accounts": {
   "youtube:ISSUEHT": {
    "platform": "youtube",
-   "label": "이슈한컷",
-   "followers": 384,
+   "label": "당떼고",
+   "followers": 387,
    "total_views": 241614,
-   "videos": 98,
+   "videos": 100,
    "recent": [
+    {
+     "id": "qZxa2kszotI",
+     "title": "군인 230명이 국회에 왔다, 6시간 만에 끝난 계엄의 밤",
+     "posted": "2027-01-02T01:10:18Z",
+     "views": 20,
+     "likes": 0,
+     "comments": 2
+    },
+    {
+     "id": "Gifrc9eEhso",
+     "title": "박근혜 파면 이유, 세월호가 아니었다",
+     "posted": "2027-01-01T22:10:00Z",
+     "views": 838,
+     "likes": 20,
+     "comments": 2
+    },
     {
      "id": "GNrfVswpjBw",
      "title": "193 대 2로 노무현 탄핵, 한 달 뒤 47석이 152석 됐다",
      "posted": "2027-01-01T19:10:21Z",
-     "views": 12,
-     "likes": 0,
-     "comments": 0
+     "views": 1234,
+     "likes": 6,
+     "comments": 1
     },
     {
      "id": "zWlHJKymeKI",
      "title": "탄핵당한 이승만, 23년 뒤 첫 대통령이 됐다",
      "posted": "2027-01-01T16:11:40Z",
-     "views": 818,
-     "likes": 5,
-     "comments": 1
+     "views": 1090,
+     "likes": 6,
+     "comments": 2
     },
     {
      "id": "QfWSCA6jZ6E",
      "title": "탄핵이란 뭘까? 노무현, 박근혜, 윤석열 그리고 대법원장까지",
      "posted": "2027-01-01T14:35:16Z",
-     "views": 10,
+     "views": 15,
      "likes": 1,
      "comments": 1
     },
@@ -36,23 +52,23 @@
      "id": "7qbBn00zeOo",
      "title": "\"몰랐습니다\" 건보공단 인건비 5,192억 초과, 징계 임원은 0명",
      "posted": "2027-01-01T12:00:19Z",
-     "views": 1425,
-     "likes": 62,
-     "comments": 9
+     "views": 2170,
+     "likes": 108,
+     "comments": 17
     },
     {
      "id": "W6AxY5glYCY",
      "title": "1월 1일생은 1천만 원? 하루 차이로 갈리는 2027년 새해 계획",
      "posted": "2027-01-01T10:00:16Z",
-     "views": 282,
-     "likes": 3,
+     "views": 607,
+     "likes": 13,
      "comments": 1
     },
     {
      "id": "RazfzY4i8Zs",
      "title": "조희대 탄핵심판 증인 32명, 그중 26명이 전·현직 판사",
      "posted": "2026-12-31T12:00:40Z",
-     "views": 1112,
+     "views": 1120,
      "likes": 38,
      "comments": 6
     },
@@ -60,7 +76,7 @@
      "id": "kZHArGcK8oY",
      "title": "월급 400만 원이면 국민연금 1년에 12만 원 더, 1월 월급부터",
      "posted": "2026-12-31T10:00:19Z",
-     "views": 1013,
+     "views": 1016,
      "likes": 19,
      "comments": 2
     },
@@ -68,15 +84,15 @@
      "id": "y2UsNl5SUEA",
      "title": "김혜경 10만 4천 원과 대법관 700만 원, 두 사건에 같은 이름",
      "posted": "2026-12-30T15:09:31Z",
-     "views": 1174,
-     "likes": 21,
+     "views": 1176,
+     "likes": 23,
      "comments": 2
     },
     {
      "id": "7ll_YDGTiRA",
      "title": "조희대 “밝힐 수 없는 실정”, 이번엔 헌법재판관이 물었다",
      "posted": "2026-12-30T12:00:25Z",
-     "views": 1226,
+     "views": 1228,
      "likes": 35,
      "comments": 5
     },
@@ -84,7 +100,7 @@
      "id": "BAIRO1qF4AE",
      "title": "윤재옥이 말한 “세비 셀프 인상”, 내년 의원 연봉 448만 원 오르나",
      "posted": "2026-12-30T10:00:04Z",
-     "views": 1174,
+     "views": 1178,
      "likes": 18,
      "comments": 4
     },
@@ -92,7 +108,7 @@
      "id": "6AXhaKVOyo4",
      "title": "정치를 못하면 탄핵할 수 있을까? 2004년 헌법재판소의 답",
      "posted": "2026-12-29T18:10:36Z",
-     "views": 1221,
+     "views": 1225,
      "likes": 10,
      "comments": 1
     },
@@ -124,7 +140,7 @@
      "id": "A1Ba1I3LuF8",
      "title": "이재명 대통령 지지율 29%, 역대 대통령 8명은 그다음에 뭘 했나",
      "posted": "2026-12-29T14:53:16Z",
-     "views": 671,
+     "views": 674,
      "likes": 3,
      "comments": 2
     },
@@ -140,7 +156,7 @@
      "id": "GP6fXle-VdY",
      "title": "가짜뉴스 대책 맡은 한준호 장관, 청문회 선서는 이랬다",
      "posted": "2026-12-29T10:31:16Z",
-     "views": 1342,
+     "views": 1357,
      "likes": 36,
      "comments": 3
     },
@@ -148,7 +164,7 @@
      "id": "CSCw2S5z4O8",
      "title": "윤석열 대법원 무죄 확정, 그럼 풀려날까",
      "posted": "2026-12-27T12:00:24Z",
-     "views": 6364,
+     "views": 6404,
      "likes": 299,
      "comments": 10
     },
@@ -156,8 +172,8 @@
      "id": "h_OBlL69Tpw",
      "title": "버스 기사 2,400원은 해고, 대법관 격려금 13억은 ‘주의’",
      "posted": "2026-12-27T03:30:20Z",
-     "views": 23892,
-     "likes": 1853,
+     "views": 23911,
+     "likes": 1855,
      "comments": 145
     },
     {
@@ -204,9 +220,9 @@
      "id": "fDS7qLkFN4g",
      "title": "버스 기사 2,400원과 대법관 현금 격려금",
      "posted": "2026-12-25T15:00:10Z",
-     "views": 105021,
-     "likes": 3903,
-     "comments": 450
+     "views": 105086,
+     "likes": 3905,
+     "comments": 451
     },
     {
      "id": "viU8oxjDB3Q",
@@ -231,40 +247,44 @@
      "views": 2029,
      "likes": 47,
      "comments": 5
-    },
-    {
-     "id": "3AAD7Eaoe_U",
-     "title": "2026 정치 총정리, 열두 달을 열두 단어로",
-     "posted": "2026-12-25T11:20:32Z",
-     "views": 1227,
-     "likes": 10,
-     "comments": 2
-    },
-    {
-     "id": "S_TabpvW2Ls",
-     "title": "국회 앞 대학생들, 김민석 대표에게 \"들으러 오십시오\"",
-     "posted": "2026-12-24T14:05:40Z",
-     "views": 1625,
-     "likes": 71,
-     "comments": 0
     }
    ]
   },
   "instagram:ISSUEHT": {
    "platform": "instagram",
-   "label": "issue_ht",
+   "label": "dangttego",
    "followers": 6,
-   "videos": 88,
+   "videos": 90,
    "total_views": null,
    "recent": [
+    {
+     "id": "17986387062155427",
+     "title": "2024년 12월 3일 밤 윤석열 대통령이 비상계엄을 선포했어요. 국회사무처 발표로는 헬기가 24번 오가며 군인 230여 명을 국회에 내려놨어요",
+     "posted": "2027-01-02T01:10:15+0000",
+     "kind": "REELS",
+     "url": "https://www.instagram.com/reel/DhrKfm2PXjp/",
+     "views": 105,
+     "likes": 0,
+     "comments": 0
+    },
+    {
+     "id": "17897565954455718",
+     "title": "2017년 3월 10일 헌법재판소는 재판관 여덟 명 전원 찬성으로 박근혜 대통령을 파면했어요.",
+     "posted": "2027-01-01T22:09:38+0000",
+     "kind": "REELS",
+     "url": "https://www.instagram.com/reel/Dhq10k6B7cv/",
+     "views": 1013,
+     "likes": 4,
+     "comments": 0
+    },
     {
      "id": "18154169581529347",
      "title": "2004년 3월 12일 국회는 찬성 193, 반대 2로 노무현 대통령 탄핵안을 통과시켰어요.",
      "posted": "2027-01-01T19:10:20+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhqhTJauCEi/",
-     "views": 115,
-     "likes": 0,
+     "views": 3312,
+     "likes": 6,
      "comments": 0
     },
     {
@@ -273,7 +293,7 @@
      "posted": "2027-01-01T16:12:44+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhqM9Ozhd-k/",
-     "views": 137,
+     "views": 138,
      "likes": 0,
      "comments": 0
     },
@@ -283,8 +303,8 @@
      "posted": "2027-01-01T11:59:50+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhpwA0gq3qq/",
-     "views": 1552,
-     "likes": 10,
+     "views": 1683,
+     "likes": 12,
      "comments": 0
     },
     {
@@ -293,7 +313,7 @@
      "posted": "2027-01-01T09:59:48+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhpiRckSbng/",
-     "views": 1598,
+     "views": 1623,
      "likes": 5,
      "comments": 1
     },
@@ -333,7 +353,7 @@
      "posted": "2026-12-31T09:57:50+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhm9QZyTf2g/",
-     "views": 693,
+     "views": 694,
      "likes": 5,
      "comments": 0
     },
@@ -353,7 +373,7 @@
      "posted": "2026-12-31T03:31:48+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhmRE-ctWaR/",
-     "views": 1267,
+     "views": 1271,
      "likes": 5,
      "comments": 1
     },
@@ -373,7 +393,7 @@
      "posted": "2026-12-30T15:10:25+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhk8N9zi3Ul/",
-     "views": 1365,
+     "views": 1366,
      "likes": 6,
      "comments": 0
     },
@@ -453,7 +473,7 @@
      "posted": "2026-12-29T16:10:02+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhieQefuEpC/",
-     "views": 2174,
+     "views": 2176,
      "likes": 5,
      "comments": 0
     },
@@ -463,7 +483,7 @@
      "posted": "2026-12-29T15:12:47+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhiXtwKoE3q/",
-     "views": 1651,
+     "views": 1653,
      "likes": 2,
      "comments": 0
     },
@@ -503,7 +523,7 @@
      "posted": "2026-12-29T11:46:56+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhiAJnXB10J/",
-     "views": 2023,
+     "views": 2025,
      "likes": 10,
      "comments": 8
     },
@@ -536,26 +556,6 @@
      "views": 126,
      "likes": 0,
      "comments": 0
-    },
-    {
-     "id": "18005811410817627",
-     "title": "”설명하러 오지 말고 들으러 오십시오.“ 12월 23일 밤 국회 앞에서, 한 대학 학생 대표가 김민석 민주당 대표에게 한 말이에요.",
-     "posted": "2026-12-24T14:10:07+0000",
-     "kind": "REELS",
-     "url": "https://www.instagram.com/reel/DhVYmVixfOH/",
-     "views": 129,
-     "likes": 0,
-     "comments": 0
-    },
-    {
-     "id": "18044465051715907",
-     "title": "정부가 12월 23일 지방으로 옮길 공공기관 174곳을 발표했어요. 한국은행도 세종행 명단에 들어갔고, 한국은행 노조는 ”정부와의 전면전을 선포",
-     "posted": "2026-12-24T14:09:09+0000",
-     "kind": "REELS",
-     "url": "https://www.instagram.com/reel/DhVYePlR7_6/",
-     "views": 130,
-     "likes": 0,
-     "comments": 1
     }
    ],
    "views_note": null
@@ -611,7 +611,7 @@
      "id": "6ikZ4922r2k",
      "title": "밤에 누가 두드려도 문 열지 마세요 | DON'T Open the Door Tonight #공포 #horror #shorts",
      "posted": "2026-12-30T07:00:35Z",
-     "views": 3,
+     "views": 4,
      "likes": 0,
      "comments": 0
     },
@@ -710,8 +710,8 @@
      "posted": "2027-01-01T10:59:05+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhppD92B-c9/",
-     "views": 624,
-     "likes": 10,
+     "views": 692,
+     "likes": 11,
      "comments": 2
     },
     {
@@ -720,7 +720,7 @@
      "posted": "2026-12-31T13:42:03+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhnW52xByAp/",
-     "views": 203,
+     "views": 205,
      "likes": 1,
      "comments": 0
     },
@@ -730,7 +730,7 @@
      "posted": "2026-12-31T13:07:05+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhnS7t_Bkry/",
-     "views": 130,
+     "views": 132,
      "likes": 1,
      "comments": 0
     },
@@ -740,7 +740,7 @@
      "posted": "2026-12-31T11:00:08+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhnEYD5hFpH/",
-     "views": 1909,
+     "views": 1914,
      "likes": 23,
      "comments": 1
     },
@@ -880,7 +880,7 @@
      "posted": "2027-01-01T11:00:03+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhmv4vmBhm4/",
-     "views": 21,
+     "views": 24,
      "likes": 0,
      "comments": 0
     },
@@ -910,7 +910,7 @@
      "posted": "2026-12-31T11:00:15+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/DhnEjiLBFjv/",
-     "views": 171,
+     "views": 175,
      "likes": 2,
      "comments": 0
     },
@@ -930,7 +930,7 @@
      "posted": "2026-12-30T11:00:14+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhkfr5hhwEP/",
-     "views": 468,
+     "views": 469,
      "likes": 0,
      "comments": 0
     },
@@ -970,7 +970,7 @@
      "posted": "2026-12-29T10:31:42+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh3lH4RZi5/",
-     "views": 128,
+     "views": 129,
      "likes": 0,
      "comments": 0
     },
@@ -990,7 +990,7 @@
      "posted": "2026-12-29T10:27:10+0000",
      "kind": "REELS",
      "url": "https://www.instagram.com/reel/Dhh3CVVsxTi/",
-     "views": 154,
+     "views": 156,
      "likes": 0,
      "comments": 0
     },
@@ -1188,7 +1188,7 @@
      "id": "gSQnMeos-fc",
      "title": "3-2로 투페어인데 리버 10,400 벳, 콜할까? | WSOP 메인 이벤트",
      "posted": "2027-01-01T11:00:38Z",
-     "views": 499,
+     "views": 655,
      "likes": 0,
      "comments": 0
     },
@@ -1196,15 +1196,15 @@
      "id": "lrICV6Q8j7I",
      "title": "A10으로 A 맞았는데 리버 12,400 벳, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-31T11:00:26Z",
-     "views": 800,
-     "likes": 1,
+     "views": 866,
+     "likes": 2,
      "comments": 0
     },
     {
      "id": "zaBxr2-ESBE",
      "title": "KQ로 K 맞았는데 리버 6,900 올인, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-30T11:00:31Z",
-     "views": 994,
+     "views": 998,
      "likes": 4,
      "comments": 0
     },
@@ -1220,7 +1220,7 @@
      "id": "4B6Ga6mKh2I",
      "title": "JJ 풀하우스인데 리버 17,700 올인, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T14:00:25Z",
-     "views": 1203,
+     "views": 1207,
      "likes": 1,
      "comments": 0
     },
@@ -1228,7 +1228,7 @@
      "id": "ZI2p0b4Nc4U",
      "title": "KQ 탑 페어인데 리버 25,000 벳, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T12:00:39Z",
-     "views": 877,
+     "views": 879,
      "likes": 3,
      "comments": 0
     },
@@ -1236,7 +1236,7 @@
      "id": "Kh5yS6d6iZw",
      "title": "QJ 투페어인데 리버 12,000 레이즈, 콜할까? | WSOP 메인 이벤트",
      "posted": "2026-12-29T11:00:09Z",
-     "views": 711,
+     "views": 712,
      "likes": 1,
      "comments": 0
     },
@@ -1252,7 +1252,7 @@
      "id": "umBBSgL0j9Q",
      "title": "하리미 홀덤 KMGM 방이점 12월 29일 #홀덤 #하리미홀덤",
      "posted": "2026-12-28T09:00:16Z",
-     "views": 114,
+     "views": 115,
      "likes": 0,
      "comments": 0
     },
@@ -1284,7 +1284,7 @@
      "id": "myq3dXiH5tc",
      "title": "KMGM 사당점 12월 28일 K시드 새틀라이트 #홀덤 #KMGM",
      "posted": "2026-12-27T09:00:13Z",
-     "views": 14,
+     "views": 15,
      "likes": 0,
      "comments": 0
     },
@@ -1300,7 +1300,7 @@
      "id": "OWKUw1viro8",
      "title": "A 플러시 올인, 콜한 상대의 패는? | WSOP 메인 이벤트",
      "posted": "2026-12-26T22:30:01Z",
-     "views": 964,
+     "views": 965,
      "likes": 1,
      "comments": 0
     },
@@ -1316,7 +1316,7 @@
      "id": "NxKCAVuxHFo",
      "title": "예리니콜했다 선릉KMGM 12월 27일 #홀덤포스터 #shorts",
      "posted": "2026-12-23T21:35:29Z",
-     "views": 32,
+     "views": 33,
      "likes": 1,
      "comments": 0
     },
@@ -1324,7 +1324,7 @@
      "id": "JrCj2E_aI5k",
      "title": "가산디지털단지 KMGM 12월 25일 도도 홀덤 #shorts",
      "posted": "2026-12-23T21:00:22Z",
-     "views": 84,
+     "views": 85,
      "likes": 0,
      "comments": 0
     },
@@ -1446,8 +1446,16 @@
    "label": "썰까는호두",
    "followers": 1,
    "total_views": 2636,
-   "videos": 4,
+   "videos": 5,
    "recent": [
+    {
+     "id": "WaZIu76gbwQ",
+     "title": "장화 없인 못 살던 강남이 부자 동네가 된 과정",
+     "posted": "2027-01-01T21:00:35Z",
+     "views": 2,
+     "likes": 0,
+     "comments": 0
+    },
     {
      "id": "ulWAnBJWKQs",
      "title": "2년 동안 59번 터진 화산, 사람들이 몰려가는 이유",
@@ -1460,7 +1468,7 @@
      "id": "cSAe8V6sOvQ",
      "title": "2027년에 출발했는데 2026년에 도착한 비행기",
      "posted": "2027-01-01T10:00:38Z",
-     "views": 1272,
+     "views": 1301,
      "likes": 0,
      "comments": 0
     },
@@ -1468,15 +1476,15 @@
      "id": "wngLulkLI3g",
      "title": "인형을 엄마로 알던 원숭이, 동상까지 세워지는 이유",
      "posted": "2027-01-01T03:00:38Z",
-     "views": 1228,
-     "likes": 19,
+     "views": 1240,
+     "likes": 20,
      "comments": 0
     },
     {
      "id": "Exicrr40dRM",
      "title": "450억짜리 우주 화장실이 고장 난 이유",
      "posted": "2026-12-31T21:59:11Z",
-     "views": 1454,
+     "views": 1458,
      "likes": 8,
      "comments": 0
     }
