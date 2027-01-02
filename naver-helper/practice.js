@@ -26,3 +26,13 @@ document.addEventListener('drop', e => e.preventDefault());
   $('ca').onclick = () => { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = '새 카테고리'; li.append(a); $('ct').append(li); at = a; box.value = a.textContent; };
   box.oninput = () => { if (at) at.textContent = box.value; };
 }
+
+// 동영상, 장소 창과 클립 예약 흉내
+{
+  const $ = i => document.getElementById(i), box = document.querySelector('.se-main-container'), put = (c, t) => { const d = document.createElement('div'); d.className = 'se-component ' + c; d.contentEditable = 'false'; d.textContent = t; box.append(d); };
+  $('tv').onclick = () => { $('vbox').hidden = false; }; $('va').onclick = () => { if ($('vf')) return; const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.id = 'vf'; $('vbox').append(i); }; $('vok').onclick = () => { if (!$('vf')?.files[0]) return; put('se-video', `[동영상: ${$('vt').value}]`); $('vbox').hidden = true; $('vf').remove(); };
+  $('tm').onclick = () => { $('mbox').hidden = false; }; $('mq').onkeydown = e => { if (e.key === 'Enter') $('ml').innerHTML = `<li><button type="button"></button></li>`, $('ml').querySelector('button').textContent = $('mq').value; };
+  $('ml').onclick = e => { const b = e.target.closest('button'); if (b) b.style.fontWeight = 'bold'; }; $('mok').onclick = () => { put('se-placesMap', `[지도: ${$('mq').value}]`); $('mbox').hidden = true; };
+  for (let i = 0; i < 24; i++) $('ch').add(new Option(i + '시', i)); for (let i = 0; i < 60; i += 10) $('cm').add(new Option(i + '분', i));
+  $('c1').onchange = $('c2').onchange = () => { $('cbk').hidden = !$('c2').checked; };
+}

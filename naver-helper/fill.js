@@ -2,8 +2,8 @@
 // 로그인, 발행, 글과 클립의 등록, 블로그 설정을 저장하는 확인·적용은 누르지 않는다(press 가 막는다).
 // 예외는 둘: 사진 옆의 '등록'(사진 창 열기), 그 사진 창 안의 '확인'. 어느 창의 것인지 분명할 때만 누른다. 비밀번호 칸과 쿠키는 읽지 않는다.
 (() => {
-  if (globalThis.__nvV === '1.7') return;
-  globalThis.__nvV = '1.7';
+  if (globalThis.__nvV === '1.8') return;
+  globalThis.__nvV = '1.8';
   const norm = s => (s || '').replace(/[\s\u200b\ufeff\u00a0]+/g, '');
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 6 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -129,7 +129,11 @@
     try { html ? d.execCommand('insertHTML', false, html) : d.execCommand('insertText', false, text); } catch (_) {}
     return { s: await until(has, 1500) ? 'ok' : 'fail', long, part: read(key, spot) !== cur };
   }
-  const toFile = ({ b64, name, type }) => new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type });
+  // 큰 영상은 조각으로 나눠 받아 모은다. 조각마다 따로 풀 수 있게 3의 배수로 자른 것이다
+  let box = [];
+  const stash = ({ i, part }) => { if (!i) box = []; box[i] = part; return { n: box.length }; };
+  const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+  const toFile = ({ b64, parts, name, type }) => { if (parts && (box.length !== parts || box.includes(undefined))) throw new Error('parts'); return new File(parts ? box.map(bytes) : [bytes(b64)], name, { type }); };
 
   /* 카테고리: 이름으로만 고른다. 맞는 이름이 없으면 고르지 않는다 */
   const NEVER = /^(예약|임시|직접|동영상)?(등록|게시|발행|예약|로그인|로그아웃|삭제|저장|업로드|확인|완료|취소|공개|비공개|적용)(하기)?$/;
@@ -186,8 +190,8 @@
   const checked = r => r.checked === true || r.getAttribute('aria-checked') === 'true';
   const DATE = /(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/;
   const glow = e => { if (e) { e.style.outline = '3px solid #ea580c'; e.style.outlineOffset = '2px'; } };
-  const dateBox = root => [...root.querySelectorAll('input')].find(i => vis(i) && DATE.test(i.value));
-  const readDate = i => { const m = i && DATE.exec(i.value); return m ? m.slice(1).map(Number).join('-') : ''; };
+  const dateBox = (root, all) => [...root.querySelectorAll('input')].find(i => vis(i) && (DATE.test(i.value) || (all && i.type === 'date'))) || (all ? [...root.querySelectorAll('button,[role=button],[role=combobox]')].find(i => vis(i) && short(i).length <= 24 && DATE.test(i.textContent)) : undefined);
+  const readDate = i => { const m = i && DATE.exec(i.tagName === 'INPUT' ? i.value : i.textContent); return m ? m.slice(1).map(Number).join('-') : ''; };
   const num = o => { const t = norm(o.textContent) || o.value; return /^\d{1,2}(시|분)?$/.test(t) ? parseInt(t, 10) : NaN; };
   function times(root) {
     const l = [...root.querySelectorAll('select')].filter(x => vis(x) && !x.disabled), has = (x, ...n) => n.every(v => [...x.options].some(o => num(o) === v));
@@ -235,6 +239,84 @@
     if (readDate(box) !== want) { miss.push('날짜'); glow(box); }
     if (readTime(L.root) !== h + ':' + mi) { miss.push('시간'); glow(t.hour); glow(t.min); }
     return { s: miss.length ? 'fail' : 'ok', miss };
+  }
+
+  /* 클립의 게시 예약: '예약'을 고르고 날짜와 시간만 맞춘다. 그냥 단추로 된 '예약'은 바로 등록될 수도 있어 누르지 않고 표시만 한다 */
+  const BOOK = /^(게시|업로드|발행|등록|공개)?예약(게시|업로드|발행|등록|공개|설정|하기|사용)*$/, NOW = /^(지금|바로|즉시|현재)(게시|업로드|발행|등록|공개|하기)*$/;
+  const PICKS = 'input[type=radio],input[type=checkbox],[role=radio],[role=switch],[role=checkbox]';
+  const nameOf = e => { const l = lab(e); let t = norm((l !== e ? l.textContent : '') || e.getAttribute('aria-label') || e.textContent); for (let i = 0, p = e.parentElement; !t && i < 2 && p; i++, p = p.parentElement) t = norm(p.textContent); return t; };
+  const pickOf = rx => [...document.querySelectorAll(PICKS)].find(e => (vis(e) || vis(lab(e)) || vis(e.parentElement)) && rx.test(nameOf(e)));
+  const isOn = e => e.checked === true || ['aria-checked', 'aria-selected'].some(a => e.getAttribute(a) === 'true');
+  const flip = e => e.tagName === 'INPUT' ? e.click() : clickRaw(e);
+  // 시간: 고르기 목록, 시간 칸, 누르면 목록이 열리는 단추 순서로 찾는다
+  const ampm = h => h >= 12 ? /오후|PM/i : /오전|AM/i;
+  const timeBtns = () => { const l = [...document.querySelectorAll('button,[role=button],[role=combobox],[aria-haspopup]')].filter(e => vis(e) && !e.querySelector('button')); return { half: l.find(e => /^(오전|오후|AM|PM)$/i.test(short(e))), hour: l.find(e => /^\d{1,2}시$/.test(short(e))), min: l.find(e => /^\d{1,2}분$/.test(short(e))), one: l.find(e => /^(오전|오후)?\d{1,2}:\d{2}$/.test(short(e))) }; };
+  const timeBox = () => [...document.querySelectorAll('input')].find(e => vis(e) && !e.readOnly && !e.disabled && (e.type === 'time' || /^(오전|오후)?\s*\d{1,2}:\d{2}$/.test(e.value.trim())));
+  const clock = t => { const m = /(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})/i.exec(t || ''); return m ? (m[1] ? +m[2] % 12 + (/오후|PM/i.test(m[1]) ? 12 : 0) : +m[2]) + ':' + +m[3] : ''; };
+  function clipTime() {
+    const t = readTime(document.body); if (t) return t;
+    const i = timeBox(); if (i) return clock(i.value);
+    const b = timeBtns(); if (b.one) return clock(short(b.one)); if (!b.hour || !b.min) return '';
+    let h = parseInt(short(b.hour), 10); if (b.half) h = h % 12 + (/오후|PM/i.test(short(b.half)) ? 12 : 0); return h + ':' + parseInt(short(b.min), 10);
+  }
+  async function pickIn(b, f) {                  // 단추를 눌러 열린 목록에서 하나 고르기
+    if (!b || f(short(b))) return; const before = new Set([...document.querySelectorAll(OPT)].filter(vis)); press(b);
+    const fresh = () => [...document.querySelectorAll(OPT)].filter(e => vis(e) && !before.has(e) && !b.contains(e) && !e.querySelector(OPT) && f(short(e)));
+    if (await until(() => fresh().length, 2000)) { press(fresh()[0]); await wait(300); } else document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }
+  async function clipWhen({ book, y, m, d, h, mi }) {
+    const b = pickOf(BOOK), n = pickOf(NOW);
+    if (!book) { if (n && !isOn(n)) flip(n); else if (!n && b && isOn(b) && b.type !== 'radio') flip(b); await wait(300); return { s: (pickOf(BOOK) && isOn(pickOf(BOOK))) || (n && !isOn(n)) ? 'fail' : 'ok', miss: ['예약 끄기'] }; }
+    if (b) { if (!isOn(b)) flip(b); await until(() => pickOf(BOOK) && isOn(pickOf(BOOK)), 2000); }
+    else if (!dateBox(document.body, true)) { const x = [...document.querySelectorAll('button,a,[role=button]')].find(e => vis(e) && BOOK.test(short(e))); glow(x); x?.scrollIntoView?.({ block: 'center' }); return { s: x ? 'press' : 'none', name: x ? x.textContent.trim() : '' }; }
+    await until(() => dateBox(document.body, true), 2500);
+    const want = [y, m, d].join('-'), got = () => { const i = dateBox(document.body, true); if (i?.type === 'date') return i.value.split('-').map(Number).join('-'); return readDate(i); };
+    const box = dateBox(document.body, true); if (box && got() !== want) { await pickDate(box, y, m, d); await until(() => got() === want, 1500); }
+    let t = times(document.body);
+    if (t.hour && t.min) {
+      if (t.half) choose(t.half, o => ampm(h).test(o.textContent));
+      choose(t.hour, o => num(o) === (t.half ? h % 12 || 12 : h)); await wait(200); choose(times(document.body).min, o => num(o) === mi);
+    } else if (timeBox()) { const i = timeBox(), p = x => String(x).padStart(2, '0'); type(i, i.type === 'time' || !/오/.test(i.value) ? `${p(h)}:${p(mi)}` : `${h >= 12 ? '오후' : '오전'} ${h % 12 || 12}:${p(mi)}`); }
+    else {
+      const x = timeBtns(), hh = x.half ? h % 12 || 12 : h;
+      if (x.half) await pickIn(x.half, t => ampm(h).test(t) && t.length <= 3);
+      if (x.hour) { await pickIn(timeBtns().hour, t => /^\d{1,2}시?$/.test(t) && parseInt(t, 10) === hh); await pickIn(timeBtns().min, t => /^\d{1,2}분?$/.test(t) && parseInt(t, 10) === mi); }
+      else if (x.one) await pickIn(x.one, t => clock(t) === h + ':' + mi);
+    }
+    await wait(500); const miss = [], on = pickOf(BOOK);               // 들어간 값을 다시 읽는다
+    if (on && !isOn(on)) { miss.push('예약'); glow(lab(on)); }
+    if (got() !== want) { miss.push('날짜'); glow(dateBox(document.body, true)); }
+    if (clipTime() !== h + ':' + mi) { miss.push('시간'); const x = times(document.body), c = timeBtns(); [x.hour, x.min, timeBox(), c.hour, c.min, c.one].forEach(glow); }
+    return { s: miss.length ? 'fail' : 'ok', miss };
+  }
+  /* 블로그 글의 동영상과 장소: 편집기 위쪽 단추를 대신 열어 준다. 창의 '완료'와 '확인'은 사용자가 누른다 */
+  const tool = rx => [...document.querySelectorAll('[class*=toolbar] button,[class*=toolbar] a,[class*=toolbar] [role=button],header button')].find(e => vis(e) && !e.disabled && rx.test(norm(e.getAttribute('aria-label') || e.title || e.textContent)));
+  const videos = () => document.querySelectorAll('.se-main-container .se-video,.se-main-container video').length, maps = () => document.querySelectorAll('.se-main-container .se-placesMap,.se-main-container [class*=placesMap],.se-main-container [class*=se-map]').length;
+  const has = () => ({ video: videos(), map: maps() });
+  function toEnd() { const l = SE.body.flatMap(s => [...document.querySelectorAll(s)]).filter(e => vis(e) && !inTitle(e) && !e.closest('.se-image,[class*=caption]')), e = l[l.length - 1]; if (e) caret(e); return !!e; }
+  const vids = () => [...document.querySelectorAll('input[type=file]')].filter(i => !i.disabled && /video|mp4|mov/i.test(i.accept || ''));
+  async function videoOpen() {                   // '동영상' 단추 → 창 안의 '동영상 추가'. 파일 칸이 나올 때까지만
+    const b = tool(/^동영상(추가|첨부)?$/); if (!b) return { s: 'none' }; toEnd(); await wait(200);
+    const was = new Set(vids()), got = () => document.querySelector('input[data-nv-file]') || vids().find(i => !was.has(i));
+    clickRaw(b); const add = () => [...document.querySelectorAll('button,[role=button],label,a')].find(e => e !== b && onScreen(e) && !e.closest('[class*=toolbar]') && /^(동영상|내PC|파일|직접|로컬)+(추가|첨부|선택|올리기|업로드)$/.test(cap(e)));
+    await until(() => got() || add(), 5000); if (!got() && add()) { clickRaw(add()); await until(got, 3000); }
+    return { s: got() ? 'ok' : 'nofile' };
+  }
+  async function videoPut(a) {
+    const i = document.querySelector('input[data-nv-file]') || vids()[0]; if (!i) return { s: 'none' };
+    const dt = new DataTransfer(); dt.items.add(toFile(a)); i.files = dt.files; const n = i.files.length; i.removeAttribute('data-nv-file');
+    i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+    const t = () => [...document.querySelectorAll(TEXT)].find(e => onScreen(e) && !e.disabled && !e.readOnly && !isSearch(e) && !inTitle(e) && /제목/.test(words(e).join(' ')));
+    if (await until(t, 8000)) { if (!t().value.trim()) type(t(), a.title.slice(0, limit(t()) || 40)); }
+    return { s: n ? 'ok' : 'fail' };
+  }
+  async function mapOpen({ text }) {             // '장소' 단추 → 검색 칸에 매장 이름. 목록에서 고르는 것은 사용자가 한다
+    const b = tool(/^장소(추가|첨부)?$|^지도$/); if (!b) return { s: 'none' }; toEnd(); await wait(200);
+    const was = new Set(document.querySelectorAll(TEXT)); clickRaw(b);
+    const i = () => [...document.querySelectorAll(TEXT)].find(e => !was.has(e) && onScreen(e) && !e.disabled && !e.readOnly) || [...document.querySelectorAll(TEXT)].find(e => onScreen(e) && /장소/.test(words(e)[0]));
+    if (!await until(i, 5000)) return { s: 'nobox' };
+    type(i(), text); await wait(200); for (const t of ['keydown', 'keypress', 'keyup']) i()?.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    glow(i()); return { s: i() && norm(i().value) === norm(text) ? 'ok' : 'fail' };
   }
 
   /* 이름표로 칸 찾기: 장소 태그, 콘텐츠 링크, 블로그 꾸미기 */
@@ -608,6 +690,6 @@
     popup: [...document.querySelectorAll('[class*=popup],[role=dialog],[class*=layer]')].some(e => vis(e) && /작성\s*중인\s*글/.test(e.textContent)),
     title: !!find('title', spots.title), body: !!find('body', spots.body), desc: !!find('desc', spots.desc), layer: !!layer(), video: !!find('video', spots.video)
   });
-  const C = { probe, check, order, schedule, seek, setField, putPic, titleOpts, titleTab, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, picFind, openPic, glowPic, base, fresh, putNew, photoOk, pix, caps, catLink, listOpen, listLong, listRead, listPage, listMove, moveTo, catCounts, catDrop, catGone, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
+  const C = { probe, check, order, stash, clipWhen, has, videoOpen, videoPut, mapOpen, schedule, seek, setField, putPic, titleOpts, titleTab, addCats, siteProbe, way, showWay, goMenu, watch, saidNew, saved, posted, picFind, openPic, glowPic, base, fresh, putNew, photoOk, pix, caps, catLink, listOpen, listLong, listRead, listPage, listMove, moveTo, catCounts, catDrop, catGone, category, markAi, put, putVideo, putImage, topInfo, putTop, pick, unpick: () => { stop?.(); return {}; } };
   globalThis.__nv = (cmd, a) => C[cmd](a || {});
 })();

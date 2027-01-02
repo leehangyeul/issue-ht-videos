@@ -3,7 +3,7 @@ body{max-width:760px;margin:24px auto;padding:0 16px;font:16px/1.6 "Malgun Gothi
 .se-documentTitle{font-size:26px;border-bottom:1px solid #ddd;padding:8px 0}p{margin:0;min-height:1.6em}[contenteditable]{outline:none}.se-main-container{min-height:180px;padding-top:12px}[hidden]{display:none!important}button{font:inherit;padding:6px 14px}img{max-width:220px;display:block}
 input[type=radio]{width:auto}input,textarea{width:100%;font:inherit;padding:8px;box-sizing:border-box}textarea{height:180px}</style></head><body>
 <h1>연습 화면</h1><p>여기는 네이버가 아니에요. 채우기가 되는지만 보는 곳이고, 아무것도 올라가지 않아요.</p>
-<section><h2>블로그 연습</h2><div contenteditable="true" id="ed"><div class="se-documentTitle"><p class="se-text-paragraph"></p></div>
+<section><h2>블로그 연습</h2><div class="toolbar"><button type="button" id="tv">동영상 추가</button> <button type="button" id="tm">장소 추가</button></div><div id="vbox" role="dialog" hidden><button type="button" id="va">동영상 추가</button><label>제목 <input type="text" id="vt" maxlength="40"></label><button type="button" id="vok">완료</button></div><div id="mbox" role="dialog" hidden><input type="text" id="mq" placeholder="장소명을 입력하세요"><ul id="ml"></ul><button type="button" id="mok">확인</button></div><div contenteditable="true" id="ed"><div class="se-documentTitle"><p class="se-text-paragraph"></p></div>
 <div class="se-main-container"><div class="se-component se-text"><p class="se-text-paragraph"></p></div></div></div></section>
 <section id="pub"><h2>발행 연습</h2><button id="open" type="button">발행</button>
 <div id="lay" hidden><h3>카테고리</h3><button type="button" id="cb" aria-label="카테고리 목록 버튼">게시판</button><ul id="cl"></ul>
@@ -11,7 +11,7 @@ input[type=radio]{width:auto}input,textarea{width:100%;font:inherit;padding:8px;
 <p id="bk" hidden><input id="dt" type="text" readonly style="width:160px"><select id="hh"></select><select id="mm"></select></p><div id="cal" class="ui-datepicker" hidden></div>
 <p><button type="button" id="real">발행</button> <b id="hit"></b></p></div></section>
 <section><h2>클립 연습</h2><label>동영상 <input type="file" accept="video/*" id="v"></label><p id="vn"></p>
-<label>설명 <textarea></textarea></label><label>카테고리 <select><option>카테고리 선택</option><option>일상</option><option>시사/정치</option></select></label><label>장소 태그 <input type="text" placeholder="장소 검색"></label><label>콘텐츠 링크 <input type="text" placeholder="블로그 글 검색"></label><p><label><input type="checkbox" style="width:auto"> AI 활용</label></p></section>
+<label>설명 <textarea></textarea></label><label>카테고리 <select><option>카테고리 선택</option><option>일상</option><option>시사/정치</option></select></label><label>장소 태그 <input type="text" placeholder="장소 검색"></label><label>콘텐츠 링크 <input type="text" placeholder="블로그 글 검색"></label><p><label><input type="checkbox" style="width:auto"> AI 활용</label></p><h3>게시 시간</h3><input type="radio" name="ct" id="c1" checked><label for="c1">바로 게시</label> <input type="radio" name="ct" id="c2"><label for="c2">예약 게시</label><p id="cbk" hidden><input type="date" id="cd" style="width:180px"><select id="ch"></select><select id="cm"></select></p></section>
 <section><h2>꾸미기 연습</h2><table><tr><th>블로그명</th><td><input type="text" value="예전 이름" maxlength="25"><p>한글, 영문, 숫자 혼용가능 (한글 기준 25자 이내)</p></td></tr>
 <tr><th>별명</th><td><input type="text" value="예전별명"></td></tr><tr><th>소개글</th><td><textarea></textarea></td></tr>
 <tr><th>프로필 이미지</th><td><input type="file" accept="image/*"></td></tr><tr><th>모바일앱 커버 이미지</th><td><input type="file" accept="image/*"></td></tr></table>

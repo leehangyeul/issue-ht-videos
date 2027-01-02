@@ -2,21 +2,26 @@ const $ = i => document.getElementById(i), wait = ms => new Promise(r => setTime
 const REPO = 'leehangyeul/issue-ht-videos', CLIP = 'https://clipcreators.naver.com/web', BLOG = 'https://blog.naver.com/allin_xx?Redirect=Write&';
 const HOME = 'https://blog.naver.com/allin_xx', NAVER = ['https://blog.naver.com/*', 'https://admin.blog.naver.com/*'];
 const S = { mode: 'blog', blog: [], clip: [], site: [], sel: {}, done: {}, spots: {}, st: {}, run: 0, prac: 0, tab: 0 };
-const KEYS = { blog: [['title', '제목'], ['poster', '포스터'], ['body', '본문'], ['cat', '카테고리'], ['time', '발행 시간']], clip: [['video', '영상'], ['desc', '설명'], ['cat', '카테고리'], ['place', '장소 태그'], ['link', '콘텐츠 링크']] };
+const KEYS = { blog: [['title', '제목'], ['poster', '포스터'], ['body', '본문'], ['cat', '카테고리'], ['time', '발행 시간']], clip: [['video', '영상'], ['desc', '설명'], ['cat', '카테고리'], ['place', '장소 태그'], ['link', '콘텐츠 링크'], ['time', '올릴 시간']] };
 const EDIT_URL = /write|PostWriteForm|postupdate|PostUpdateForm/i;
-const keys = () => S.mode === 'blog' && item()?.top ? [KEYS.blog[0], ['top', '맨 위 그림'], ...KEYS.blog.slice(1)] : S.mode === 'site' ? Object.entries(item().f).map(([k, f]) => [k, f.name]) : KEYS[S.mode];
+const keys = () => S.mode === 'blog' ? [KEYS.blog[0], ...(item()?.top ? [['top', '맨 위 그림']] : []), KEYS.blog[1], ...(item()?.more || []).map(f => [f.k, f.label]), KEYS.blog[2], ...(item()?.vid ? [['vid', '대회 영상']] : []), ...(item()?.place ? [['map', '매장 지도']] : []), ...KEYS.blog.slice(3)] : S.mode === 'site' ? Object.entries(item().f).map(([k, f]) => [k, f.name]) : KEYS[S.mode];
 const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 // 포스터 글은 항상 대회 하루 전 저녁 6시에 공개한다. 그 시각이 지났으면 바로 발행한다
-const slot = x => new Date(+new Date(x.event + 'T18:00+09:00') - 864e5);
-const over = x => x.event < today(), booked = x => +slot(x) > Date.now();
-const when = x => { if (!booked(x)) return ''; const k = new Date(+slot(x) + 9 * 36e5); return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일 오후 6시`; };
+// 올릴 목록에서 온 것은 거기 적힌 날짜와 시간을 따른다. 시간이 비어 있으면 바로 올린다
+const slot = x => x.list ? new Date(x.time ? `${x.date}T${x.time}+09:00` : 0) : new Date(+new Date(x.event + 'T18:00+09:00') - 864e5);
+const over = x => x.event < today() || (x.event === today() && new Date(Date.now() + 9 * 36e5).getUTCHours() >= 22), booked = x => +slot(x) > Date.now();
+const kst = x => { const k = new Date(+slot(x) + 9 * 36e5); return { y: k.getUTCFullYear(), m: k.getUTCMonth() + 1, d: k.getUTCDate(), h: k.getUTCHours(), mi: k.getUTCMinutes() }; };
+const when = x => { if (!booked(x)) return ''; const k = kst(x); return `${k.m}월 ${k.d}일 ${k.h === 12 ? '낮' : k.h > 12 ? '오후' : '오전'} ${k.h % 12 || 12}시${k.mi ? ` ${k.mi}분` : ''}`; };
+// 유튜브에 먼저 공개된 뒤에만 클립에 올린다. 예약이면 그 시각이 공개보다 뒤라서 지금 넣어도 된다
+const ready = x => !x.notBefore || new Date(x.notBefore) <= new Date() || (booked(x) && +slot(x) >= +new Date(x.notBefore));
 const venue = x => x.venue || (/가산|사당|선릉|방이/.exec(x.label) || [''])[0];
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const el = (t, a = {}, ...k) => { const e = Object.assign(document.createElement(t), a); e.append(...k); return e; };
 const save = () => chrome.storage.local.set({ done: S.done, spots: S.spots, last: { mode: S.mode, sel: S.sel, at: Date.now() } });
 const item = () => S[S.mode].find(x => x.id === S.sel[S.mode]);
-const text = (it, k) => S.mode === 'site' ? it.f[k].text : S.mode === 'blog' ? (k === 'cat' ? venue(it) + '점' : k === 'time' ? (when(it) ? when(it) + ' 예약' : '바로 발행') : it[k])
-  : k === 'cat' ? '정치, 시사, 뉴스처럼 맞는 이름이 있으면 골라요.' : k === 'place' ? it.place || '한 장소를 다룬 영상이 아니라서 비워 둬요.' : k === 'link' ? it.link || '이어 줄 블로그 글이 없어서 비워 둬요.'
+const can = x => x.list ? ready(x) : x.open;
+const text = (it, k) => S.mode === 'site' ? it.f[k].text : S.mode === 'blog' ? (k === 'cat' ? venue(it) + '점' : k === 'time' ? (when(it) ? when(it) + ' 예약' : '바로 발행') : k === 'map' ? it.place : it[k])
+  : k === 'time' ? (when(it) ? when(it) + ' 예약' : '바로 등록') : k === 'cat' ? '정치, 시사, 뉴스처럼 맞는 이름이 있으면 골라요.' : k === 'place' ? it.place || '한 장소를 다룬 영상이 아니라서 비워 둬요.' : k === 'link' ? it.link || '이어 줄 블로그 글이 없어서 비워 둬요.'
   : it.nct ? it.nct + '\n\n' + it.ncd : it.ncd;   // 클립은 제목 칸이 없어 첫 줄에 넣는다
 const CATS = it => S.mode === 'blog' ? [venue(it) + '점', venue(it)] : [...(it.cat ? [].concat(it.cat) : []), '정치', '시사', '뉴스', '이슈', '사회'];
 const say = (t, warn, big) => { $('say').textContent = t; $('say').className = (warn ? 'warn' : '') + (big ? ' big' : ''); };
@@ -25,14 +30,35 @@ const toHtml = s => s.split('\n').map(l => `<p>${/^\[.+\]$/.test(l) ? `<b>${esc(
 const plain = s => s.replace(/^\[(.+)\]$/gm, '$1');
 
 /* ---------- 자료 ---------- */
+// 올릴 목록: list.json(클립), list_blog.json(블로그, 전화번호가 있어 이 PC에만 둔다). 파일은 list 폴더에 드라이브와 같은 폴더 이름으로 둔다
+const at1 = f => 'list/' + [...f.folder.split('/'), f.name].map(encodeURIComponent).join('/');
+const exists = async u => { const c = new AbortController(); try { const ok = (await fetch(u, { signal: c.signal })).ok; c.abort(); return ok; } catch (_) { return false; } };
+async function loadList() {
+  const l = []; for (const n of ['list.json', 'list_blog.json']) try { const d = await (await fetch(n)).json(); l.push(...(d.items || [])); } catch (_) {}
+  const key = i => i.id.replace(/^(clip|blog)-/, ''); let put = false;
+  // 목록에 '올라감'으로 적힌 것은 한 번만 올림으로 표시한다. 되돌리기를 누르면 그대로 둔다
+  for (const i of l) if (i.uploaded?.state === '올라감' && !S.done['seen' + i.id]) { S.done['seen' + i.id] = 1; S.done[i.type + key(i)] ||= 1; put = true; }
+  if (put) save();
+  S.list = l.filter(i => i.files?.length && i.status !== 'done').map(i => ({ ...i, id: key(i), list: 1 }));
+}
+const listClips = () => S.list.filter(i => i.type === 'clip').map((i, n) => { const f = i.files.find(x => x.role === 'video'); return { id: i.id, list: 1, n, day: i.date, date: i.date, time: i.time, notBefore: i.notBefore, name: i.title, ncd: i.text, file: f.name, near: at1(f), url: f.url || at1(f), cat: i.category, place: i.place, link: i.link, open: true }; }).filter(x => x.url);
+async function listBlogs() {
+  return Promise.all(S.list.filter(i => i.type === 'blog').map(async i => {
+    const got = (await Promise.all(i.files.map(async f => ({ ...f, src: at1(f), ok: await exists(at1(f)) })))), im = got.filter(f => f.role === 'image'), v = got.find(f => f.role === 'video');
+    const two = im.length > 1, top = two && im[0].ok ? im[0] : null, po = two ? im[1] : im[0], store = i.category?.[0] || '';
+    return { id: i.id, list: 1, event: i.event, date: i.date, time: i.time, title: i.title, body: i.text, label: `${md(i.event)} ${store} ${(/\) (.+?) (?:3장홀덤 )?새틀라이트/.exec(i.title) || ['', ''])[1]}`.trim(), venue: store.replace(/점$/, ''), place: i.place, file: po.name, poster: po.ok ? po.src : null, top: top?.src || null, topFile: top?.name, where: `list\\${po.folder.replaceAll('/', '\\')}\\${po.name}`,
+      more: im.slice(two ? 2 : 1).filter(f => f.ok).map((f, n) => ({ k: 'm' + n, label: f.name.replace(/^\d+_|\.\w+$/g, ''), src: f.src, file: f.name })), vid: v?.ok ? v.src : null, vidFile: v?.name, lost: got.filter(f => !f.ok).map(f => f.name) };
+  }));
+}
 async function loadBlog() {
   const base = await (await fetch('posts.json')).json(), more = (await chrome.storage.local.get('posts')).posts || [];
   // 압축을 푼 폴더를 그대로 읽으므로, posts.json 과 posters 폴더에 더 넣으면 다시 설치하지 않아도 보인다
   // posters/1229.jpg 옆에 1229_top.jpg 가 있으면 맨 위에 먼저 넣는다. posts.json 은 바꾸지 않아도 된다
   await Promise.all(base.map(async b => { const t = (b.poster || '').replace(/(\.\w+)$/, '_top$1'); try { b.top = t && (await fetch(t)).ok ? t : null; } catch (_) { b.top = null; } }));
   await Promise.all(base.map(async b => { try { b.poster = (await fetch(b.poster)).ok ? b.poster : null; } catch (_) { b.poster = null; } }));
+  const mine = await listBlogs();
   for (const b of [...base, ...more]) b.body = b.body.replace('아래 포스터', '위 포스터');   // 포스터가 글 위에 오므로
-  S.blog = [...base.filter(b => !more.some(m => m.id === b.id)), ...more].sort((a, b) => a.event.localeCompare(b.event));
+  S.blog = [...base.filter(b => !more.some(m => m.id === b.id)), ...more, ...mine].sort((a, b) => a.event.localeCompare(b.event));
 }
 // 유튜브 공개 시각을 아는 편. 자료에 at 이 들어오면 그것을 먼저 쓴다
 const AT = { '1227-6': '2026-12-27T00:00+09:00', '1227-4': '2026-12-27T07:30+09:00', '1227-7': '2026-12-27T12:30+09:00', '1227-5': '2026-12-27T21:00+09:00' };
@@ -41,7 +67,7 @@ async function loadClip() {
   // clips.json 에 더한 영상(홀덤 등). 영상은 clips 폴더에 둔다
   let extra = []; try { extra = await (await fetch('clips.json')).json() || []; } catch (_) {}
   const own = extra.map(c => ({ n: 0, ...c, own: 1, url: c.video, open: !c.at || new Date(c.at) <= new Date() }));
-  S.clip = own;
+  const mine = listClips(); S.clip = [...own, ...mine]; if (mine.length) return;   // 올릴 목록이 있으면 그것만 본다
   const bs = await (await fetch(`https://api.github.com/repos/${REPO}/branches?per_page=100`)).json();
   if (!Array.isArray(bs)) throw new Error('limit');
   const got = (await Promise.all(bs.map(async b => { const u = `https://raw.githubusercontent.com/${REPO}/${b.commit.sha}/phone/`; try { const r = await fetch(u + 'data.json'); return r.ok ? { u, d: await r.json() } : null; } catch (_) { return null; } }))).filter(Boolean).sort((a, b) => b.d.updated.localeCompare(a.d.updated))[0];
@@ -52,14 +78,15 @@ async function loadClip() {
   }))].sort((a, b) => a.day.localeCompare(b.day) || a.n - b.n);
 }
 const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
-const topName = it => it.file.replace(/(\.\w+)$/, '_top$1');
+const topName = it => it.topFile || it.file.replace(/(\.\w+)$/, '_top$1');
 async function topMedia(it) { const r = await fetch(it.top); if (!r.ok) throw new Error(r.status); return new Blob([await r.arrayBuffer()], { type: 'image/jpeg' }); }
 async function media(it) {
   if (it.blob) return it.blob;
   const u = S.mode === 'blog' ? it.poster : it.url; if (!u) return null;
-  const r = await fetch(u); if (!r.ok) throw new Error(r.status); return it.blob = new Blob([await r.arrayBuffer()], { type: S.mode === 'blog' ? 'image/jpeg' : 'video/mp4' });
+  let r = it.near ? await fetch(it.near).catch(() => null) : null; if (!r?.ok) r = await fetch(u); if (!r.ok) throw new Error(r.status); return it.blob = new Blob([await r.arrayBuffer()], { type: S.mode === 'blog' ? 'image/jpeg' : 'video/mp4' });
 }
 
+const grab = async (u, type) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return new Blob([await r.arrayBuffer()], { type }); };
 const loadSite = async () => { S.site = await (await fetch('site.json')).json(); };
 
 /* ---------- 화면 ---------- */
@@ -71,34 +98,36 @@ function draw() {
   const left = S[m].filter(x => m === 'site' || (!S.done[m + x.id] && !(m === 'blog' && over(x)))), it = left.find(x => x.id === S.sel[m]) || null; if (!it) S.sel[m] = '';
   $('list').replaceChildren(...left.map(x => {
     if (m === 'site') return el('option', { value: x.id, textContent: x.name + (S.done[m + x.id] ? ' ✓ 했어요' : '') });
-    const tail = m === 'blog' ? (when(x) ? ` · ${when(x)} 예약` : ' · 바로 발행') : x.open ? '' : x.at ? ` (유튜브 ${md(x.day)} ${x.at.slice(11, 16)} 공개)` : ` (${md(x.day)}부터)`;
-    return el('option', { value: x.id, textContent: (m === 'blog' ? x.label : `${md(x.day)} ${x.name}`) + tail, disabled: m === 'clip' && !x.open });
+    const tail = m === 'blog' ? (when(x) ? ` · ${when(x)} 예약` : ' · 바로 발행') : x.list ? (ready(x) ? (when(x) ? ` · ${when(x)} 예약` : ' · 바로 등록') : ` (유튜브 ${md(x.notBefore)} ${x.notBefore.slice(11, 16)} 공개 뒤)`) : x.open ? '' : x.at ? ` (유튜브 ${md(x.day)} ${x.at.slice(11, 16)} 공개)` : ` (${md(x.day)}부터)`;
+    return el('option', { value: x.id, textContent: (m === 'blog' ? x.label : x.list ? x.name : `${md(x.day)} ${x.name}`) + tail, disabled: m === 'clip' && !can(x) });
   }));
   $('list').value = S.sel[m] || '';
   $('go').textContent = S.run ? '멈추기' : { blog: '블로그 열고 채우기', clip: '클립 열고 채우기', site: '꾸미기 시작' }[m];
   $('only').hidden = m !== 'site'; if (m !== 'site') box2(); $('go').disabled = !it; $('done').hidden = $('rows').hidden = !it; $('note').textContent = ''; $('next').hidden = !(m === 'site' && S.step); if (m !== 'site') $('pics').hidden = true;
   const all = !left.length && S[m].length > 0; $('ll').hidden = $('list').hidden = $('go').hidden = all; $('all').hidden = !all; $('fix').hidden = m !== 'blog' || !S.blog.some(x => x.top); $('fix').disabled = !!S.run; if (m !== 'blog') $('picks').replaceChildren(); $('done').className = m !== 'site' && S.full ? 'hot' : '';
   if (!it) return;
-  if (m === 'blog') $('note').textContent = over(it) ? '이미 끝난 대회예요. 올리지 마세요.' : when(it) ? `${when(it)}로 예약해요 (대회 하루 전)` : `예약할 시간이 지나서 바로 발행해요${it.event === today() ? ' (대회가 오늘이에요)' : ''}.`;
+  if (m === 'blog') $('note').textContent = over(it) ? '이미 끝난 대회예요. 올리지 마세요.' : when(it) ? `${when(it)}로 예약해요 (대회 하루 전)` : `${it.list && !it.time ? '' : '예약할 시간이 지나서 '}바로 발행해요${it.event === today() ? ' (대회가 오늘이에요)' : ''}.`;
   if (m === 'site') $('note').textContent = it.path;
-  if (m === 'clip') $('note').textContent = (it.unsure ? '유튜브에 공개됐는지 먼저 확인해 주세요. ' : '') + '클립에 이미 있는 영상인지는 제가 알 수 없어요.';
+  if (m === 'blog' && it.lost?.length) $('note').textContent += ` 폴더에 없는 파일: ${it.lost.join(', ')}`;
+  if (m === 'clip' && it.list) $('note').textContent = when(it) ? `${when(it)}로 예약해요.` : '바로 등록해요.';
+  else if (m === 'clip') $('note').textContent = (it.unsure ? '유튜브에 공개됐는지 먼저 확인해 주세요. ' : '') + '클립에 이미 있는 영상인지는 제가 알 수 없어요.';
   $('done').textContent = m === 'site' ? (S.done[m + it.id] ? '표시 지우기' : '했어요, 다음 화면 보기') : '올렸어요';
   $('rows').replaceChildren(...keys().map(([k, name]) => {
-    const st = S.st[k] || {}, F = m === 'site' ? it.f[k] : null, file = k === 'poster' || k === 'top' || k === 'video' || F?.kind === 'pic', box = el('div', { className: 'r' });
+    const st = S.st[k] || {}, F = m === 'site' ? it.f[k] : null, more = m === 'blog' ? (it.more || []).find(f => f.k === k) || (k === 'vid' ? { src: it.vid, file: it.vidFile } : null) : null, file = !!more || k === 'poster' || k === 'top' || k === 'video' || F?.kind === 'pic', box = el('div', { className: 'r' });
     box.append(el('div', { className: 'h' }, el('b', {}, name), el('span', { className: 'st ' + (st.c || '') }, st.t || '')));
     if (file) {
-      const src = F ? F.pic : k === 'top' ? it.top : it.blob ? (it.src ??= URL.createObjectURL(it.blob)) : m === 'blog' ? it.poster : it.url;
-      if (src) box.append(el(k === 'video' ? 'video' : 'img', k === 'video' ? { src, controls: true, preload: 'metadata' } : { src, alt: F ? name : `${it.label} ${name}` }));
+      const src = F ? F.pic : more ? more.src : k === 'top' ? it.top : it.blob ? (it.src ??= URL.createObjectURL(it.blob)) : m === 'blog' ? it.poster : it.url;
+      if (src) box.append(el(k === 'video' || k === 'vid' ? 'video' : 'img', k === 'video' || k === 'vid' ? { src, controls: true, preload: 'metadata' } : { src, alt: F ? name : `${it.label} ${name}` }));
       else box.append(el('div', { className: 't' }, `PC에서 고르세요: ${it.where || ''}`));
     } else box.append(el('div', { className: 't' }, text(it, k)));
     const b = el('div', { className: 'b' });
     if (k === 'poster') b.append(el('button', { onclick: () => $('fposter').click() }, src(it) ? '다른 포스터' : '포스터 고르기'));
     
-    const cp = F ? F.kind === 'text' : k === 'place' || k === 'link' ? !!it[k] : !['cat', 'time', 'video'].includes(k);
+    const cp = F ? F.kind === 'text' : k === 'place' || k === 'link' ? !!it[k] : !['cat', 'time', 'video', 'vid'].includes(k);
     if (F?.kind === 'cats') for (const n of F.names) b.append(el('button', { onclick: async e => { await navigator.clipboard.writeText(n); e.target.textContent = '복사됨'; setTimeout(() => { e.target.textContent = n + ' 복사'; }, 3000); } }, n + ' 복사'));
     if (cp) b.append(el('button', { onclick: e => copy(k, e.target), disabled: k === 'poster' && !src(it) }, '복사'));
-    if (file) b.append(el('button', { onclick: () => F ? savePic(F) : k === 'top' ? savePic({ pic: it.top, file: topName(it) }) : download(it), disabled: !F && !src(it) }, 'PC에 저장'));
-    if (F ? F.kind === 'text' : cp && k !== 'poster' && k !== 'top' || k === 'cat') b.append(el('button', { onclick: () => pick(k, name) }, '칸 알려 주기'));
+    if (file) b.append(el('button', { onclick: () => F ? savePic(F) : more ? savePic({ pic: more.src, file: more.file }) : k === 'top' ? savePic({ pic: it.top, file: topName(it) }) : download(it), disabled: !F && !src(it) }, 'PC에 저장'));
+    if (F ? F.kind === 'text' : cp && !file && k !== 'map' || k === 'cat') b.append(el('button', { onclick: () => pick(k, name) }, '칸 알려 주기'));
     box.append(b); return box;
   }));
 }
@@ -106,7 +135,7 @@ function draw() {
 function sum() {
   const m = S.mode, up = m === 'site' ? [] : S[m].filter(x => S.done[m + x.id]), old = m === 'blog' ? S.blog.filter(x => !S.done['blog' + x.id] && over(x)) : [];
   $('sum').hidden = !up.length && !old.length; $('sumt').textContent = `올린 것 보기 (${up.length})`;
-  $('suml').replaceChildren(...up.map(x => el('p', {}, `${m === 'blog' ? x.label : `${md(x.day)} ${x.name}`} · ${S.done[m + x.id] === 'book' ? '예약함' : '올림'} `, el('button', { onclick: () => { delete S.done[m + x.id]; S.sel[m] = x.id; S.st = {}; S.full = 0; save(); say(''); draw(); } }, '되돌리기'))),
+  $('suml').replaceChildren(...up.map(x => el('p', {}, `${m === 'blog' ? x.label : x.list ? x.name : `${md(x.day)} ${x.name}`} · ${S.done[m + x.id] === 'book' ? '예약함' : '올림'} `, el('button', { onclick: () => { delete S.done[m + x.id]; S.sel[m] = x.id; S.st = {}; S.full = 0; save(); say(''); draw(); } }, '되돌리기'))),
     ...old.map(x => el('p', {}, `${x.label} · 지난 대회`)));
 }
 function doneNow(m, it, how, msg) {           // 올린 것으로 바꾸고 목록에서 뺀다
@@ -117,7 +146,8 @@ const mark = (k, t, c) => { S.st[k] = { t, c }; draw(); };
 async function copy(k, btn) {
   const it = item();
   try {
-    if (k === 'poster' || k === 'top') await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(await (k === 'top' ? topMedia(it) : media(it))) })]);
+    const more = S.mode === 'blog' && (it.more || []).find(f => f.k === k);
+    if (more || k === 'poster' || k === 'top') await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(await (more ? grab(more.src, 'image/jpeg') : k === 'top' ? topMedia(it) : media(it))) })]);
     else if (k === 'body') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plain(it.body)], { type: 'text/plain' }), 'text/html': new Blob([toHtml(it.body)], { type: 'text/html' }) })]);
     else await navigator.clipboard.writeText(text(it, k));
     btn.textContent = '복사됨, Ctrl+V'; 
@@ -145,6 +175,12 @@ async function look() {                       // 어느 칸이 어느 틀(frame)
   } catch (_) { return null; }                // 로그인 화면이거나 아직 여는 중
 }
 const call = async (cmd, a, f) => { try { return (await frames(cmd, a, [f]))[0].result || { s: 'fail' }; } catch (_) { return { s: 'fail' }; } };
+async function callFile(cmd, { b64, ...a }, f) {       // 큰 영상은 나눠 보낸다
+  const size = 4 * 2 ** 21; if (b64.length <= size) return call(cmd, { ...a, b64 }, f);
+  const parts = Math.ceil(b64.length / size);
+  for (let i = 0; i < parts; i++) if ((await call('stash', { i, part: b64.slice(i * size, (i + 1) * size) }, f)).n !== i + 1) return { s: 'fail' };
+  return call(cmd, { ...a, parts }, f);
+}
 async function openTab() {
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (S.prac && t?.id === S.prac) { S.tab = S.prac; return; }
@@ -187,9 +223,10 @@ async function doBlog(it, me) {
   const pics = [];                           // 맨 위 가로 그림(있으면), 그 아래 포스터
   if (it.top) pics.push({ k: 'top', b64: await b64(await topMedia(it)), name: topName(it), type: 'image/jpeg' });
   pics.push({ k: 'poster', b64: await b64(await media(it)), name: it.file, type: it.blob.type || 'image/jpeg' });
+  for (const f of it.more || []) pics.push({ k: f.k, b64: await b64(await grab(f.src, 'image/jpeg')), name: f.file, type: 'image/jpeg' });
   await openTab();
   const l = await hold(me, l => l.title != null && l.body != null, '글쓰기 화면을 기다려요. 로그인 화면이면 로그인해 주세요.');
-  if (!l) { if (S.run === me) { for (const [k] of keys().filter(([k]) => k !== 'cat' && k !== 'time')) mark(k, '칸을 못 찾았어요', 'bad'); say("글쓰기 화면에서 '칸 알려 주기'를 누르고 그 칸을 한 번 눌러 주세요.", true); } return; }
+  if (!l) { if (S.run === me) { for (const [k] of keys().filter(([k]) => !['cat', 'time', 'map', 'vid'].includes(k))) mark(k, '칸을 못 찾았어요', 'bad'); say("글쓰기 화면에서 '칸 알려 주기'를 누르고 그 칸을 한 번 눌러 주세요.", true); } return; }
   await wait(1200); say('채우는 중이에요.');
   told('title', await call('put', { key: 'title', text: it.title, spot: spots().title }, l.title));
   // 포스터를 먼저 맨 위에 넣고, 그 아래에 글을 넣는다. 이미 들어 있는 것은 다시 넣지 않는다
@@ -207,18 +244,38 @@ async function doBlog(it, me) {
   let first = '다 채웠어요.';
   if (up && S.st.body.c === 'ok' && !(await call('order', { n: Math.min(up, pics.length) }, l.body)).top) { mark('poster', '글 아래에 들어갔어요', 'bad'); first = '포스터가 글 아래에 있어요. 맨 위로 끌어 옮겨 주세요.'; }
   else { const b = bad(keys()); if (b.length) first = `${b.join(', ')}만 손이 필요해요. '복사'를 누르고 네이버 칸을 한 번 누른 뒤 Ctrl+V 하세요.`; }
+  const fine = S.st.body.c === 'ok'; if (it.vid && fine) await blogVideo(it, me, l.body); if (S.run !== me) return;
+  if (it.place && fine) await blogMap(it, me, l.body); if (S.run !== me) return;
+  if (it.vid || it.place) { const b = bad(keys().filter(([k]) => k === 'vid' || k === 'map')); if (b.length) first = first === '다 채웠어요.' ? `${b.join(', ')}는 빠졌어요. 직접 넣거나 그냥 넘어가도 돼요.` : first; }
   published(it, me);
   const w = await hold(me, l => l.layer != null, `${first} 그다음 네이버 오른쪽 위 '발행'을 한 번 누르세요. 창이 열리면 카테고리와 시간을 맞출게요. 바로 올라가지 않아요.`, 1800000);
   if (S.run !== me) return;
   if (!w) { say('발행 창이 안 보였어요. 네이버 오른쪽 위 발행을 누른 뒤 다시 눌러 주세요.', true); return; }
   await wait(600); say('카테고리와 시간을 맞추는 중이에요.');
-  const cat = await setCat(it, w.layer), book = booked(it), k = new Date(+slot(it) + 9 * 36e5);   // 예약할지 바로 낼지는 지금 시각으로 다시 본다
-  const r = await call('schedule', { book, y: k.getUTCFullYear(), m: k.getUTCMonth() + 1, d: k.getUTCDate(), h: 18, mi: 0 }, w.layer);
+  const cat = await setCat(it, w.layer), book = booked(it);   // 예약할지 바로 낼지는 지금 시각으로 다시 본다
+  const r = await call('schedule', { book, ...kst(it) }, w.layer);
   if (S.run !== me) return;
   const ok = r.s === 'ok', t = text(it, 'time'); S.full = book && ok ? 'book' : 1;
   mark('time', ok ? `${t}으로 맞췄어요` : `직접 맞춰 주세요: ${(r.miss || ['발행 시간']).join(', ')}`, ok ? 'ok' : 'bad');
   const todo = [cat ? '' : `카테고리는 ${venue(it)}점으로`, ok ? '' : `시간은 ${t}으로`].filter(Boolean);
   say(todo.length ? `${todo.join(', ')} 직접 골라 주세요. 그다음 맨 아래 '발행'을 누르세요.` : `${venue(it)}점, ${t}으로 맞췄어요. 확인하고 맨 아래 '발행'을 직접 누르세요.`, !!todo.length);
+}
+// 글 맨 아래에 대회 영상과 매장 지도. 네이버 창을 열어 채워 두고, 그 창의 '완료'와 '확인'은 gyeul님이 누른다
+async function waitHas(k, n, me, f, ms) { const end = Date.now() + ms; S.skip = 0; while (S.run === me && Date.now() < end && !S.skip) { const h = await call('has', {}, f); if (h[k] > n) return true; await wait(1000); } return false; }
+const skipBtn = t => { $('skip').hidden = !t; $('skip').textContent = t || ''; };
+async function blogVideo(it, me, f) {
+  const n = (await call('has', {}, f)).video; if (n > 0) { mark('vid', '이미 들어 있어요', 'ok'); return; }
+  say('대회 영상을 넣는 중이에요.'); await arm(S.tab, 20000, 'video');
+  let r = await call('videoOpen', {}, f); if (r.s === 'ok') { r = await callFile('videoPut', { b64: await b64(await grab(it.vid, 'video/mp4')), name: it.vidFile, type: 'video/mp4', title: it.title }, f); }
+  if (r.s !== 'ok') { await savePic({ pic: it.vid, file: it.vidFile }); mark('vid', `네이버의 '동영상'을 눌러 다운로드에 있는 '${it.vidFile}'을 골라 주세요`, 'bad'); } else mark('vid', "영상 창에 넣었어요. '완료'를 눌러 주세요", '');
+  skipBtn('영상 없이 계속'); say(r.s === 'ok' ? "영상이 다 올라가면 영상 창의 '완료'를 누르세요. 다음은 제가 이어서 해요." : `네이버 위쪽 '동영상'을 누르고 다운로드에 있는 '${it.vidFile}'을 골라 넣어 주세요. 다음은 제가 이어서 해요.`, true, true);
+  const ok = await waitHas('video', n, me, f, 900000); skipBtn(''); mark('vid', ok ? '넣었어요' : '안 넣었어요', ok ? 'ok' : 'bad');
+}
+async function blogMap(it, me, f) {
+  const n = (await call('has', {}, f)).map; if (n > 0) { mark('map', '이미 들어 있어요', 'ok'); return; }
+  const r = await call('mapOpen', { text: it.place }, f); mark('map', r.s === 'ok' ? '목록에서 매장을 골라 주세요' : `네이버의 '장소'에서 '${it.place}'을 찾아 주세요`, r.s === 'ok' ? '' : 'bad');
+  skipBtn('지도 없이 계속'); say(r.s === 'ok' ? `장소 창에서 '${it.place}'을 고르고 확인을 누르세요. 주소가 맞는지 봐 주세요. 다음은 제가 이어서 해요.` : `네이버 위쪽 '장소'를 누르고 '${it.place}'을 찾아 넣어 주세요. 다음은 제가 이어서 해요.`, true, true);
+  const ok = await waitHas('map', n, me, f, 600000); skipBtn(''); mark('map', ok ? '넣었어요' : '안 넣었어요', ok ? 'ok' : 'bad');
 }
 /* ---------- 이미 올린 글 맨 위에 그림 넣기 ---------- */
 const flat = t => t.replace(/[\s\u200b\ufeff\u00a0]+/g, '');
@@ -264,8 +321,8 @@ async function clipped(it, me) {               // 등록을 누른 뒤 완료 �
   const tab = S.tab, end = Date.now() + 18e5; if (tab === S.prac) return; S.hit = {}; let asked = 0;
   while (Date.now() < end && !S.done['clip' + it.id] && item() === it) {
     await wait(1200); const t = await chrome.tabs.get(tab).catch(() => null); if (!t) return;
-    await inTab(t, 'watch', { rx: '^등록(하기)?$', tag: 'reg' }); const h = S.hit?.reg; if (!h) continue;
-    if ((await inTab(t, 'saidNew', { tag: 'reg' })).some(x => x.result.done)) return doneNow('clip', it, 1, '등록됐어요. 목록에서 뺐어요.');
+    await inTab(t, 'watch', { rx: '^등록(하기)?$|^예약(등록|게시|하기)?$', tag: 'reg' }); const h = S.hit?.reg; if (!h) continue;
+    if ((await inTab(t, 'saidNew', { tag: 'reg' })).some(x => x.result.done)) return doneNow('clip', it, S.full === 'book' ? 'book' : 1, S.full === 'book' ? '예약함으로 옮겼어요.' : '등록됐어요. 목록에서 뺐어요.');
     if (!asked && Date.now() - h.at > 8000) { asked = 1; say("등록이 끝났는지 제가 확인하지 못했어요. 올라갔으면 '올렸어요'를 눌러 주세요.", true, true); }
   }
 }
@@ -277,7 +334,7 @@ async function doClip(it, me) {
   const go = `네이버 위쪽 '업로드', '동영상 업로드'를 눌러 주세요. 파일 고르는 창이 뜨면 다운로드에 있는 '${it.file}'을 고르세요. 로그인 화면이면 먼저 로그인해 주세요.`;
   let l = await hold(me, l => l.video != null || l.desc != null, go); if (S.run !== me) return;
   if (!l) { for (const [k] of KEYS.clip) mark(k, '칸을 못 찾았어요', 'bad'); say('업로드 화면이 안 보였어요. 업로드 화면을 연 뒤 다시 눌러 주세요.', true); return; }
-  if (l.desc == null) told('video', await call('putVideo', { ...file, spot: spots().video }, l.video));
+  if (l.desc == null) told('video', await callFile('putVideo', { ...file, spot: spots().video }, l.video));
   else mark('video', '올라간 영상을 확인해 주세요', 'ok');
   l = await hold(me, l => l.desc != null, '영상을 올리고 있어요. 파일 고르는 창이 떠 있으면 취소하세요. 칸이 나오면 나머지를 채워요.', 600000);
   if (S.run !== me) return;
@@ -290,11 +347,18 @@ async function doClip(it, me) {
     const r = await call('seek', { rx, text: it[k], spot: spots()[k] }, l.desc);
     mark(k, r.s === 'ok' ? '찾을 말을 넣었어요. 목록에서 골라 주세요' : '칸을 못 찾았어요', 'bad');
   }
-  S.full = 1; clipped(it, me);
+  let late = ''; if (it.list) {
+    const book = booked(it), t = text(it, 'time'); let r = await call('clipWhen', { book, ...kst(it) }, l.desc);
+    if (r.s === 'press') { say(`네이버의 '${r.name}'을 한 번 누르세요. 날짜와 시간은 제가 맞출게요.`, true, true); const end = Date.now() + 300000; while (S.run === me && r.s === 'press' && Date.now() < end) { await wait(1000); r = await call('clipWhen', { book, ...kst(it) }, l.desc); } if (S.run !== me) return; }
+    mark('time', r.s === 'ok' ? `${t}으로 맞췄어요` : r.s === 'none' ? '예약 칸을 못 찾았어요' : `직접 맞춰 주세요: ${(r.miss || ['예약']).join(', ')}`, r.s === 'ok' ? 'ok' : 'bad');
+    if (r.s !== 'ok') late = `올릴 시간은 ${t}으로 직접 맞춰 주세요.`; S.full = book && r.s === 'ok' ? 'book' : 1;
+  } else { S.full = 1; mark('time', '바로 등록', ''); }
+  clipped(it, me);
   const ai = await call('markAi', {}, l.desc), b = bad(KEYS.clip);
-  const last = ai.on === true ? "확인하고 등록을 직접 눌러 주세요." : ai.found ? "주황 테두리의 'AI 활용'을 켜고 등록을 직접 눌러 주세요." : "'AI 활용' 설정을 찾아 켜고 등록을 직접 눌러 주세요.";
-  const mine = b.filter(n => n !== '영상' && n !== '설명');
-  if (mine.length && mine.length === b.length) say(`${mine.join(', ')}만 직접 골라 주세요. 그다음 ${last}`, true);
+  const last = (late ? late + ' ' : '') + (ai.on === true ? "확인하고 등록을 직접 눌러 주세요." : ai.found ? "주황 테두리의 'AI 활용'을 켜고 등록을 직접 눌러 주세요." : "'AI 활용' 설정을 찾아 켜고 등록을 직접 눌러 주세요.");
+  const mine = b.filter(n => n !== '영상' && n !== '설명' && n !== '올릴 시간');
+  if (late && b.length === 1) say(last, true, true);
+  else if (mine.length && mine.length === b.filter(n => n !== '올릴 시간').length) say(`${mine.join(', ')}만 직접 골라 주세요. 그다음 ${last}`, true);
   else finish('clip', `다 채웠어요. ${last}`);
 }
 async function setCat(it, frame) {
@@ -373,12 +437,12 @@ async function openSite(it, me) {             // 화면에 있는 메뉴를 따�
 const note = t => { (S.trail ??= []).push(t); if (S.trail.length > 40) S.trail.shift(); $('trail').hidden = false; $('trailt').textContent = `도우미 ${chrome.runtime.getManifest().version}\n${S.trail.join('\n')}`; };
 const ids = async () => (await chrome.tabs.query({})).map(t => t.id);
 // 네이버 화면 안에서 도는 부분. '등록'을 누르면 뜨는 파일 고르는 창 대신, 그 파일 칸을 도우미가 받는다. 사진 칸에만, 정한 시간만
-function hookFile(ms) {
+function hookFile(ms, kind) {
   const w = window, d = document.documentElement;
   if (!w.__nvHook) {
     const P = HTMLInputElement.prototype, click = P.click, show = P.showPicker, open = w.open, h = w.__nvHook = { till: 0 };
     const take = e => {
-      if (Date.now() > h.till || e.type !== 'file' || (e.accept && !/image|jpe?g|png|\*/i.test(e.accept))) return false;
+      if (Date.now() > h.till || e.type !== 'file' || (e.accept && !(h.kind === 'video' ? /video|mp4|mov|\*/i : /image|jpe?g|png|\*/i).test(e.accept))) return false;
       document.querySelectorAll('[data-nv-file]').forEach(x => x.removeAttribute('data-nv-file')); e.setAttribute('data-nv-file', '1');
       if (!e.isConnected) { e.style.display = 'none'; document.body.append(e); } return true;
     };
@@ -386,9 +450,9 @@ function hookFile(ms) {
     if (show) P.showPicker = function () { return take(this) ? undefined : show.apply(this, arguments); };
     w.open = function () { const r = open.apply(this, arguments); if (Date.now() <= h.till) d.dataset.nvPop = r ? 'opened' : 'blocked'; return r; };
   }
-  w.__nvHook.till = Date.now() + ms; delete d.dataset.nvPop;
+  w.__nvHook.kind = kind; w.__nvHook.till = Date.now() + ms; delete d.dataset.nvPop;
 }
-const arm = async (tab, ms) => { if (tab === S.prac) return; try { await chrome.scripting.executeScript({ target: { tabId: tab, allFrames: true }, world: 'MAIN', func: hookFile, args: [ms] }); } catch (_) {} };
+const arm = async (tab, ms, kind = 'image') => { if (tab === S.prac) return; try { await chrome.scripting.executeScript({ target: { tabId: tab, allFrames: true }, world: 'MAIN', func: hookFile, args: [ms, kind] }); } catch (_) {} };
 async function openedAt(tab, old, ms) {       // 사진 넣을 곳이 열렸는지: 같은 화면, 새 틀, 새 창
   const end = Date.now() + ms; let pop = '', far = false;
   do {
@@ -635,7 +699,7 @@ chrome.runtime.onMessage.addListener((msg, from) => {
 });
 
 /* ---------- 버튼 ---------- */
-const first = m => (S[m].find(x => x.id === S.sel[m] && !S.done[m + x.id] && (m !== 'blog' || !over(x))) || m === 'clip' && S.clip.find(x => x.id === '1226-1' && x.open && !S.done['clip' + x.id]) || S[m].find(x => !S.done[m + x.id] && (m === 'site' || (m === 'blog' ? !over(x) : x.open))) || (m === 'site' ? S.site[0] : null))?.id || '';
+const first = m => (S[m].find(x => x.id === S.sel[m] && !S.done[m + x.id] && (m !== 'blog' || !over(x))) || m === 'clip' && S.clip.find(x => x.id === '1226-1' && x.open && !S.done['clip' + x.id]) || S[m].find(x => !S.done[m + x.id] && (m === 'site' || (m === 'blog' ? !over(x) : can(x)))) || (m === 'site' ? S.site[0] : null))?.id || '';
 async function show(m) {
   S.mode = m; S.st = {}; S.run = 0; S.full = 0; S.step = ''; say('');
   try { if (m === 'clip') { say('영상 목록을 불러오는 중이에요.'); await loadClip(); say(''); } if (m === 'site' && !S.site.length) await loadSite(); }
@@ -647,8 +711,8 @@ $('list').onchange = e => { S.sel[S.mode] = e.target.value; S.st = {}; S.full = 
 $('go').onclick = () => { S.only = false; box2(); start(); };
 for (const b of document.querySelectorAll('#only [data-id]')) b.onclick = async () => { S.run = 0; await wait(900); box2(); S.sel.site = b.dataset.id; S.only = true; S.step = ''; start(); }; $('pics').onclick = () => { S.more?.(); };
 $('move').onclick = () => extra(doMove); $('clean').onclick = () => extra(doClean);
-$('trailc').onclick = async e => { try { await navigator.clipboard.writeText($('trailt').textContent); e.target.textContent = '복사됨'; } catch (_) {} }; $('next').onclick = () => { S.next = 1; }; $('fix').onclick = () => fixTop();
-$('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, m === 'blog' && S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
+$('trailc').onclick = async e => { try { await navigator.clipboard.writeText($('trailt').textContent); e.target.textContent = '복사됨'; } catch (_) {} }; $('next').onclick = () => { S.next = 1; }; $('skip').onclick = () => { S.skip = 1; }; $('fix').onclick = () => fixTop();
+$('done').onclick = () => { const m = S.mode, it = item(); S.run = 0; if (m === 'site') { S.done[m + it.id] ? delete S.done[m + it.id] : S.done[m + it.id] = 1; S.sel.site = first('site'); save(); S.st = {}; say(''); draw(); } else doneNow(m, it, S.full === 'book' ? 'book' : 1, '목록에서 뺐어요.'); };
 $('prac').onclick = async () => { S.prac = (await chrome.tabs.create({ url: 'practice.html' })).id; say('연습 화면이에요. 위 초록 버튼을 눌러 보세요. 아무것도 올라가지 않아요.'); };
 $('fposter').onchange = e => { const f = e.target.files[0]; if (!f) return; const it = item(); it.blob = f; it.src = null; it.file = f.name; e.target.value = ''; draw(); };
 $('load').onclick = () => $('fload').click();
@@ -676,7 +740,7 @@ setInterval(fresh, 4000);
 (async () => {
   const o = await chrome.storage.local.get(['done', 'spots', 'last', 'pics']); S.done = o.done || {};
   if (!o.pics) { for (const k of ['info', 'cats', 'title']) delete S.done['site' + k]; if (o.last?.sel) delete o.last.sel.site; await chrome.storage.local.set({ done: S.done, pics: 1 }); }   // 1.5까지는 사진을 못 넣었으니 꾸미기는 처음부터 다시 본다
-  S.spots = o.spots || {}; await loadBlog();
+  S.spots = o.spots || {}; await loadList(); await loadBlog();
   const back = o.last && Date.now() - o.last.at < 6e5 ? o.last : null; if (back) S.sel = { ...back.sel };
   await show(back?.mode || 'blog');
 })();
