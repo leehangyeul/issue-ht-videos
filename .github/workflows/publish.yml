@@ -68,7 +68,7 @@ jobs:
         env:
           REQUEST_FILE: media/autoupload/request.json
           VIDEO_FILE: media/${{ steps.req.outputs.video_path }}
-          VIDEO_PUBLIC_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/${{ steps.req.outputs.video_path }}
+          GH_TOKEN: ${{ github.token }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', steps.req.outputs.project)] }}

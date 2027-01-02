@@ -1,4 +1,4 @@
-"""인스타 예약 실행. GitHub 예약 실행(ig-schedule.yml)이 5분마다 불러요.
+"""인스타 예약 실행. ig-schedule.yml이 불러요.
 
 ig_schedule.json에서 approved가 true이고 시각이 된 편만 한 번 올려요.
 - 같은 upload_id는 uploads.jsonl을 보고 두 번 올리지 않아요.
@@ -11,11 +11,14 @@ import datetime
 import json
 import os
 import sys
+import tempfile
 import time
+
+import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import publish  # noqa: E402
-from publish import already_uploaded, ig_call, ig_connect, record  # noqa: E402
+from publish import already_uploaded, fetch_url, ig_call, ig_connect, ig_reel, record  # noqa: E402
 from route import RouteError, resolve  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,7 +63,19 @@ def entries_for(uid, project):
 
 
 def media_url(it):
-    return f"https://raw.githubusercontent.com/{REPO}/{it['media_ref']}/{it['media_path']}"
+    return fetch_url(REPO, it["media_ref"], it["media_path"])
+
+
+def download(it, f):
+    try:
+        with requests.get(media_url(it), stream=True, timeout=120) as r:
+            if r.status_code != 200:
+                raise SystemExit(f"저장소에서 영상을 받지 못했어요({r.status_code}): {it['media_path']}")
+            for chunk in r.iter_content(1024 * 1024):
+                f.write(chunk)
+    except requests.RequestException as e:  # 주소에 짧은 열쇠가 있을 수 있어 오류 문구를 그대로 쓰지 않아요
+        raise SystemExit(f"저장소에서 영상을 받지 못했어요 ({type(e).__name__}): {it['media_path']}") from None
+    f.flush()
 
 
 def already_on_account(base, uid, token, caption):
@@ -75,15 +90,16 @@ def already_on_account(base, uid, token, caption):
 
 def make_container(base, uid, token, it):
     data = {"caption": it["caption"][:2200]}
-    if it["media_type"] == "REELS":
-        data.update(media_type="REELS", video_url=media_url(it))
-    elif it["media_type"] == "IMAGE":
-        data.update(image_url=media_url(it))
-    else:
-        raise SystemExit(f"모르는 media_type: {it['media_type']}")
     if it.get("ai_generated"):
         data["is_ai_generated"] = "true"
-    cid = ig_call("POST", f"{base}/{uid}/media", token, data=data)["id"]
+    if it["media_type"] == "REELS":
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as f:
+            download(it, f)
+            cid = ig_reel(base, uid, token, data, f.name, lambda: media_url(it))
+    elif it["media_type"] == "IMAGE":
+        cid = ig_call("POST", f"{base}/{uid}/media", token, data={**data, "image_url": media_url(it)})["id"]
+    else:
+        raise SystemExit(f"모르는 media_type: {it['media_type']}")
     for _ in range(60):
         code = ig_call("GET", f"{base}/{cid}", token, params={"fields": "status_code"}).get("status_code")
         if code == "FINISHED":
