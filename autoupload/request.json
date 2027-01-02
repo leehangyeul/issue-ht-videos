@@ -1,0 +1,14 @@
+{
+  "project": "HODU",
+  "platforms": [
+    "youtube"
+  ],
+  "video_path": "hodu/burj-khalifa-0102.mp4",
+  "title": "모래땅에 세운 828m 빌딩의 비밀",
+  "description": "모래와 약한 바위 위에 선 세계 최고층 빌딩, 부르즈 할리파는 어떻게 버티고 있을까요? 땅속 기둥과 바람을 헷갈리게 하는 모양을 3D로 풀어 봤어요.\n\n자료: 구조 설계팀 논문(CTBUH 2008), 기초 설계 논문(Poulos), 위키백과\n지도: © OpenStreetMap contributors, Overture Maps Foundation\n건축가 사진: Goyaforya \"Adrian Smith\" commons.wikimedia.org/wiki/File:Adrian_Smith.jpg (CC BY-SA 3.0, creativecommons.org/licenses/by-sa/3.0, 배경을 지우고 흑백으로 바꿈)\n사진: Colin Capelle \"Burj Khalifa\" flickr.com/photos/51252776@N04/6896648194, Pablo Nicolás Taibi Cicare(낙타) flickr.com/photos/cirque-du-pablo/2254528745 (모두 CC BY 2.0, creativecommons.org/licenses/by/2.0, 자르거나 색을 바꿈)\n이 영상은 CC BY-SA 3.0 조건으로 공개합니다.\n3D 장면: 직접 제작한 설명용 그림 (사막과 땅속 깊이는 보기 쉽게 과장)\n배경음악: ACE-Step 1.5로 직접 생성\n목소리: AI 음성 (Supertonic 3)\n\n#건축 #부르즈할리파",
+  "privacy": "public",
+  "upload_id": "hodu-burj-khalifa-0102",
+  "dry_run": false,
+  "publish_at": "2027-01-02T19:00:00+09:00",
+  "ai_generated": false
+}
